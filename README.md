@@ -76,8 +76,8 @@ npm run electron:build    # npm run build + electron-builder --win
 
 | Файл | Что это |
 | --- | --- |
-| `Rum 3D-1.0.0-win-x64-setup.exe` | классический установщик NSIS (можно выбрать папку, ярлыки) |
-| `Rum 3D-1.0.0-win-x64-portable.exe` | портативная версия — запускается сразу, без установки |
+| `Rum.3D-1.0.0-win-x64-setup.exe` | классический установщик NSIS (можно выбрать папку, ярлыки) |
+| `Rum.3D-1.0.0-win-x64-portable.exe` | портативная версия — запускается сразу, без установки |
 
 Сборку под Windows удобно выполнять на Windows-машине или в CI на `windows-latest`.
 Подробная инструкция по установке и управлению — в `release/README_RELEASE.md`.
