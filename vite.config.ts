@@ -1,0 +1,17 @@
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+
+export default defineConfig({
+  plugins: [react()],
+  server: {
+    host: '0.0.0.0',
+    port: 5173,
+    // Preview is served through a proxied sandbox host: allow any host/origin.
+    allowedHosts: true,
+    cors: true,
+  },
+  build: {
+    target: 'es2020',
+    chunkSizeWarningLimit: 2200,
+  },
+})
