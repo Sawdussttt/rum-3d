@@ -11,7 +11,7 @@
 ```bash
 npm install
 npm run dev      # http://localhost:5173
-npm run build    # tsc --noEmit + vite build → dist/
+npm run build    # tsc -b && vite build → dist/
 npm run preview
 ```
 
