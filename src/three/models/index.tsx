@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react'
+import { memo, type ComponentType } from 'react'
 import { Door, SpiralStairs, WallShelf, WindowArched, WindowClassic } from './architecture'
 import { Armchair, FloorPillow, Sofa, SofaCorner, SofaCurved } from './seating'
 import { Bookshelf, CoffeeTable, Dresser, Fireplace, SideTable, TvConsole } from './storage'
@@ -17,36 +17,36 @@ import {
   Skull,
 } from './decor'
 
-/** type id from the catalog → procedural model */
+/** type id from the catalog → procedural model (memoized: no re-render unless props change) */
 export const modelRegistry: Record<string, ComponentType> = {
-  'window-arched': WindowArched,
-  'window-classic': WindowClassic,
-  door: Door,
-  stairs: SpiralStairs,
-  'wall-shelf': WallShelf,
+  'window-arched': memo(WindowArched),
+  'window-classic': memo(WindowClassic),
+  door: memo(Door),
+  stairs: memo(SpiralStairs),
+  'wall-shelf': memo(WallShelf),
 
-  sofa: Sofa,
-  'sofa-corner': SofaCorner,
-  'sofa-curved': SofaCurved,
-  armchair: Armchair,
-  'coffee-table': CoffeeTable,
-  'side-table': SideTable,
+  sofa: memo(Sofa),
+  'sofa-corner': memo(SofaCorner),
+  'sofa-curved': memo(SofaCurved),
+  armchair: memo(Armchair),
+  'coffee-table': memo(CoffeeTable),
+  'side-table': memo(SideTable),
   bookshelf: Bookshelf,
-  fireplace: Fireplace,
-  dresser: Dresser,
+  fireplace: memo(Fireplace),
+  dresser: memo(Dresser),
   'tv-console': TvConsole,
 
-  rug: Rug,
-  'rug-round': RugRound,
-  pillow: FloorPillow,
+  rug: memo(Rug),
+  'rug-round': memo(RugRound),
+  pillow: memo(FloorPillow),
   candles: Candles,
-  'books-stack': BooksStack,
-  'plant-monstera': PlantMonstera,
-  'olive-tree': OliveTree,
-  'floor-lamp': FloorLamp,
-  painting: Painting,
-  gramophone: Gramophone,
-  cauldron: Cauldron,
-  skull: Skull,
-  crystals: Crystals,
+  'books-stack': memo(BooksStack),
+  'plant-monstera': memo(PlantMonstera),
+  'olive-tree': memo(OliveTree),
+  'floor-lamp': memo(FloorLamp),
+  painting: memo(Painting),
+  gramophone: memo(Gramophone),
+  cauldron: memo(Cauldron),
+  skull: memo(Skull),
+  crystals: memo(Crystals),
 }

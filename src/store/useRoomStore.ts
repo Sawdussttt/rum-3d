@@ -73,6 +73,9 @@ export interface RoomStore {
   rotateObject: (delta: number, id?: string) => void
   setObjectScale: (scale: number, id?: string) => void
   setObjectWall: (wall: 'back' | 'left', id?: string) => void
+  setObjectPosition: (id: string, x: number, y: number, z: number) => void
+  setObjectRotation: (rotation: number, id?: string) => void
+  setObjectHeight: (y: number, id?: string) => void
   beginDrag: (id: string) => void
   markDragMoved: () => void
   dragObjectTo: (x: number, y: number, z: number) => void
@@ -407,6 +410,49 @@ export const useRoomStore = create<RoomStore>()((set, get) => {
         return wall === 'back'
           ? { ...o, wall: 'back', rotation: 0, x: along, z: -2.42 }
           : { ...o, wall: 'left', rotation: 90, x: -2.42, z: along }
+      })
+    },
+
+    setObjectPosition: (id, x, y, z) => {
+      const state = get()
+      const obj = state.objects.find((o) => o.id === id)
+      if (!obj) return
+      // A drag already recorded the pre-move snapshot via markDragMoved();
+      // don't push a second history entry for the same gesture.
+      const dragActive = state.dragId === id && state._lastTag === `drag:${id}`
+      if (!dragActive) record(`position:${id}`, 500)
+      const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
+      patchObject(id, (o) => {
+        if (o.mount === 'wall') {
+          if (o.wall === 'left') {
+            return { ...o, x: -2.42, y: clamp(y, 0.3, 2.7), z: clamp(z, -2.05, 2.05) }
+          }
+          return { ...o, x: clamp(x, -2.05, 2.05), y: clamp(y, 0.3, 2.7), z: -2.42 }
+        }
+        return { ...o, x: clamp(x, -2.3, 2.3), y: clamp(y, 0, 3), z: clamp(z, -2.3, 2.3) }
+      })
+    },
+
+    setObjectRotation: (rotation, id) => {
+      const target = id ?? get().selectedId
+      if (!target || surfaceKeyToId(target)) return
+      record(`rotation:${target}`, 300)
+      patchObject(target, (obj) => {
+        if (obj.mount === 'wall') return obj
+        return { ...obj, rotation: ((rotation % 360) + 360) % 360 }
+      })
+    },
+
+    setObjectHeight: (y, id) => {
+      const target = id ?? get().selectedId
+      if (!target) return
+      const obj = get().objects.find((o) => o.id === target)
+      if (!obj) return
+      record(`height:${target}`, 300)
+      const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
+      patchObject(target, (o) => {
+        if (o.mount === 'wall') return { ...o, y: clamp(y, 0.3, 2.7) }
+        return { ...o, y: clamp(y, 0, 3) }
       })
     },
 

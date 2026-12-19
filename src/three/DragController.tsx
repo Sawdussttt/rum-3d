@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useRoomStore } from '../store/useRoomStore'
+import { objectRefs } from './SceneObjectView'
 
 export const GRID_SNAP = 0.25
 const WALL_OFFSET = 2.42
@@ -13,6 +14,12 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
  * Drags the selected object on the floor plane (or along its wall).
  * Pointer coordinates are converted to world space through the orthographic
  * camera's raycaster; positions are snapped to a 25 cm grid.
+ *
+ * Performance: during the drag the group is moved directly via ref
+ * (`objectRefs`) — Zustand is NOT updated on every pointermove. The final
+ * position is committed once on pointerup (single history entry).
+ * Floor objects keep their current Y (height) while sliding on the floor
+ * plane, so a lantern lifted to 1.5 m stays at 1.5 m while being dragged.
  */
 export function DragController() {
   const { gl, camera, raycaster } = useThree()
@@ -27,11 +34,14 @@ export function DragController() {
     const hit = new THREE.Vector3()
     const ndc = new THREE.Vector2()
     let moved = false
+    let pending: { x: number; y: number; z: number } | null = null
 
     const handleMove = (event: PointerEvent) => {
       const state = useRoomStore.getState()
       const object = state.objects.find((item) => item.id === dragId)
       if (!object) return
+      const group = objectRefs.get(dragId)
+      if (!group) return
 
       const rect = element.getBoundingClientRect()
       ndc.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1)
@@ -46,9 +56,9 @@ export function DragController() {
         }
         const y = snap(clamp(hit.y, 0.6, 2.55), 0.1)
         if (object.wall === 'left') {
-          state.dragObjectTo(-WALL_OFFSET, y, snap(clamp(hit.z, -2.05, 2.05)))
+          pending = { x: -WALL_OFFSET, y, z: snap(clamp(hit.z, -2.05, 2.05)) }
         } else {
-          state.dragObjectTo(snap(clamp(hit.x, -2.05, 2.05)), y, -WALL_OFFSET)
+          pending = { x: snap(clamp(hit.x, -2.05, 2.05)), y, z: -WALL_OFFSET }
         }
       } else {
         if (!raycaster.ray.intersectPlane(floorPlane, hit)) return
@@ -56,12 +66,25 @@ export function DragController() {
           state.markDragMoved()
           moved = true
         }
-        state.dragObjectTo(snap(clamp(hit.x, -2.3, 2.3)), 0, snap(clamp(hit.z, -2.3, 2.3)))
+        // Keep the object's height while sliding on the floor.
+        pending = {
+          x: snap(clamp(hit.x, -2.3, 2.3)),
+          y: clamp(object.y, 0, 3),
+          z: snap(clamp(hit.z, -2.3, 2.3)),
+        }
+      }
+      if (pending) {
+        group.position.set(pending.x, pending.y, pending.z)
+        gl.shadowMap.needsUpdate = true
       }
     }
 
     const handleUp = () => {
-      useRoomStore.getState().endDrag()
+      const state = useRoomStore.getState()
+      if (pending && moved) {
+        state.setObjectPosition(dragId, pending.x, pending.y, pending.z)
+      }
+      state.endDrag()
     }
 
     window.addEventListener('pointermove', handleMove)

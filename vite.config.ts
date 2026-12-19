@@ -3,6 +3,8 @@ import react from '@vitejs/plugin-react'
 
 export default defineConfig({
   plugins: [react()],
+  // Relative base so the built app works from file:// inside Electron.
+  base: './',
   server: {
     host: '0.0.0.0',
     port: 5173,

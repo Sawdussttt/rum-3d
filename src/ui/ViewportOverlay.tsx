@@ -31,8 +31,11 @@ export function ViewportOverlay() {
             {lighting?.name ?? 'Свет'}
           </span>
         </div>
-        <span className="hidden rounded-full border border-white/[0.08] bg-black/35 px-2.5 py-1 text-[10px] text-muted backdrop-blur-md xl:inline">
-          ЛКМ — орбита · колесо — зум · перетаскивание предметов
+        <span
+          className="hidden rounded-full border border-white/[0.08] bg-black/35 px-2.5 py-1 text-[10px] text-muted backdrop-blur-md xl:inline"
+          title="R — поворот +90° · Shift+R — −90° · Delete — удалить · Esc — снять выделение"
+        >
+          ЛКМ — орбита · колесо — зум · R — поворот · Delete — удалить · Esc — снять выбор
         </span>
       </div>
 
@@ -48,8 +51,8 @@ export function ViewportOverlay() {
               <button
                 type="button"
                 className="icon-btn border-transparent bg-transparent"
-                title="Поворот +45°"
-                onClick={() => rotateObject(45)}
+                title="Поворот +90° (R)"
+                onClick={() => rotateObject(90)}
               >
                 <RotateCw size={14} />
               </button>

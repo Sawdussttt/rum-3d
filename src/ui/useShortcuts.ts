@@ -8,14 +8,24 @@ import { useUIStore } from '../store/useUIStore'
  *
  *   Ctrl/Cmd+Z  undo        Ctrl/Cmd+Shift+Z, Ctrl+Y  redo
  *   Ctrl/Cmd+D  duplicate   Delete / Backspace        delete
- *   R / Shift+R rotate 45° / 90°                      G  toggle floor grid
+ *   R           rotate +90° (smooth 150 ms lerp in useFrame)
+ *   Shift+R     rotate -90°
  *   Escape      clear selection, close panels and help
+ *   G           toggle floor grid
+ *
+ * Events are ignored when focus is in input/textarea/select (or contentEditable).
  */
 export function useGlobalShortcuts() {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
         return
       }
       const state = useRoomStore.getState()
@@ -53,7 +63,7 @@ export function useGlobalShortcuts() {
         return
       }
       if (key === 'r') {
-        if (state.selectedId) state.rotateObject(event.shiftKey ? 90 : 45)
+        if (state.selectedId) state.rotateObject(event.shiftKey ? -90 : 90)
         return
       }
       if (key === 'g') {

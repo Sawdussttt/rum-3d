@@ -1,7 +1,7 @@
-import { useMemo, useRef } from 'react'
+import { memo, useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { FixedMesh, PMesh, PRounded } from '../parts'
+import { FixedMesh, PInstancedMesh, PMesh, PRounded } from '../parts'
 
 export function CoffeeTable() {
   return (
@@ -42,7 +42,7 @@ export function SideTable() {
   )
 }
 
-export function Bookshelf() {
+export const Bookshelf = memo(function Bookshelf() {
   const rows = [0.11, 0.48, 0.92, 1.36, 1.8]
 
   const books = useMemo(() => {
@@ -52,7 +52,7 @@ export function Bookshelf() {
       return seed / 2147483647
     }
     const tints = ['#ffffff', '#e6c9a4', '#c9a2a2']
-    const list: { x: number; y: number; z: number; w: number; h: number; d: number; tint: string; key: string }[] = []
+    const list: { x: number; y: number; z: number; w: number; h: number; d: number; tint: string }[] = []
     rows.forEach((rowY, rowIndex) => {
       let x = -0.6 + (rowIndex % 2 === 0 ? 0 : 0.08)
       while (x < 0.58) {
@@ -67,13 +67,26 @@ export function Bookshelf() {
           h,
           d: 0.19 + rand() * 0.05,
           tint: tints[Math.floor(rand() * tints.length)],
-          key: `${rowIndex}-${x.toFixed(2)}`,
         })
         x += w + 0.008
       }
     })
     return list
   }, [])
+
+  const bookGeometry = useMemo(() => new THREE.BoxGeometry(1, 1, 1), [])
+  useEffect(() => () => bookGeometry.dispose(), [bookGeometry])
+
+  const bookItems = useMemo(
+    () =>
+      books.map((book) => ({
+        position: [book.x, book.y, book.z] as [number, number, number],
+        scale: [book.w, book.h, book.d] as [number, number, number],
+        rotationZ: book.tint === '#c9a2a2' ? 0.03 : 0,
+        tint: book.tint,
+      })),
+    [books],
+  )
 
   return (
     <group>
@@ -89,21 +102,11 @@ export function Bookshelf() {
       {[0.44, 0.88, 1.32, 1.76].map((y) => (
         <PRounded key={y} part="shelves" args={[1.36, 0.035, 0.36]} radius={0.008} position={[0, y, 0]} />
       ))}
-      {/* books */}
-      {books.map((book) => (
-        <PMesh
-          key={book.key}
-          part="books"
-          tint={book.tint}
-          position={[book.x, book.y, book.z]}
-          rotation={[0, 0, book.tint === '#c9a2a2' ? 0.03 : 0]}
-        >
-          <boxGeometry args={[book.w, book.h, book.d]} />
-        </PMesh>
-      ))}
+      {/* books — one InstancedMesh draw call instead of ~50 meshes */}
+      <PInstancedMesh part="books" geometry={bookGeometry} items={bookItems} />
     </group>
   )
-}
+})
 
 export function Dresser() {
   const drawerYs = [0.72, 0.46, 0.2]
@@ -135,12 +138,23 @@ export function Dresser() {
   )
 }
 
-export function TvConsole() {
+export const TvConsole = memo(function TvConsole() {
   const slats = useMemo(() => {
     const list: number[] = []
     for (let x = -1.14; x <= 1.14; x += 0.1) list.push(Number(x.toFixed(2)))
     return list
   }, [])
+
+  const slatGeometry = useMemo(() => new THREE.BoxGeometry(0.055, 1.9, 0.05), [])
+  useEffect(() => () => slatGeometry.dispose(), [slatGeometry])
+  const slatItems = useMemo(
+    () =>
+      slats.map((x) => ({
+        position: [x, 0.95, -0.13] as [number, number, number],
+        scale: [1, 1, 1] as [number, number, number],
+      })),
+    [slats],
+  )
 
   return (
     <group>
@@ -148,11 +162,7 @@ export function TvConsole() {
       <PMesh part="cabinet" position={[0, 0.95, -0.17]}>
         <boxGeometry args={[2.4, 1.9, 0.03]} />
       </PMesh>
-      {slats.map((x) => (
-        <PMesh key={x} part="slats" position={[x, 0.95, -0.13]}>
-          <boxGeometry args={[0.055, 1.9, 0.05]} />
-        </PMesh>
-      ))}
+      <PInstancedMesh part="slats" geometry={slatGeometry} items={slatItems} />
 
       {/* low cabinet */}
       <PRounded part="cabinet" args={[2.2, 0.42, 0.46]} radius={0.02} position={[0, 0.29, 0.06]} />
@@ -177,7 +187,7 @@ export function TvConsole() {
       </PMesh>
     </group>
   )
-}
+})
 
 export function Fireplace() {
   const flameRef = useRef<THREE.Group>(null)

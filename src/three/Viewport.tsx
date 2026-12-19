@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useMemo } from 'react'
-import { Canvas, useThree } from '@react-three/fiber'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing'
 import { useRoomStore } from '../store/useRoomStore'
 import { useUIStore } from '../store/useUIStore'
@@ -7,29 +7,62 @@ import { CameraRig } from './CameraRig'
 import { DragController } from './DragController'
 import { RendererSetup, SceneLights, useLightingPreset } from './Lights'
 import { Room } from './Room'
-import { SceneObjects } from './SceneObjectView'
+import { SceneObjects, SelectedTransformControls } from './SceneObjectView'
 
 function SceneBackground() {
   const preset = useLightingPreset()
   return <color attach="background" args={[preset.background]} />
 }
 
+/**
+ * Post-processing is only enabled for «Магия» (magical-dusk) and
+ * «Уютный вечер» (cozy-fireplace). In all other presets there is no
+ * EffectComposer at all — zero extra passes, which is the single biggest
+ * FPS win on integrated graphics.
+ */
 function Effects() {
+  const presetId = useRoomStore((state) => state.lighting.presetId)
   const bloom = useRoomStore((state) => state.lighting.bloom)
   const preset = useLightingPreset()
 
+  const bloomEnabled = presetId === 'magical-dusk' || presetId === 'cozy-fireplace'
+  if (!bloomEnabled) return null
+
   return (
-    <EffectComposer multisampling={4} enableNormalPass={false}>
+    <EffectComposer multisampling={0} enableNormalPass={false}>
       <Bloom
         intensity={Math.max(0, bloom)}
         luminanceThreshold={0.72}
         luminanceSmoothing={0.28}
-        mipmapBlur
+        mipmapBlur={false}
         radius={0.72}
       />
       <Vignette offset={0.22} darkness={preset.vignette} eskil={false} />
     </EffectComposer>
   )
+}
+
+/**
+ * Shadows are static except while the user drags / rotates an object or
+ * changes lighting. With `shadowMap.autoUpdate = false` we only flag
+ * `needsUpdate` in those cases instead of re-rendering the shadow map
+ * every frame.
+ */
+function ShadowUpdater() {
+  const { gl } = useThree()
+  const objects = useRoomStore((state) => state.objects)
+  const lighting = useRoomStore((state) => state.lighting)
+  const dragId = useRoomStore((state) => state.dragId)
+
+  useEffect(() => {
+    gl.shadowMap.needsUpdate = true
+  }, [gl, objects, lighting])
+
+  useFrame(() => {
+    if (dragId) gl.shadowMap.needsUpdate = true
+  })
+
+  return null
 }
 
 /** Renders one extra frame and downloads the canvas as PNG. */
@@ -71,8 +104,10 @@ export function Viewport() {
     <Canvas
       shadows
       orthographic
-      dpr={[1, 1.85]}
-      gl={{ preserveDrawingBuffer: true, antialias: true, alpha: false, powerPreference: 'high-performance' }}
+      frameloop="always"
+      dpr={[1, 2]}
+      gl={{ preserveDrawingBuffer: true, antialias: true, alpha: false, powerPreference: 'high-performance', stencil: false, depth: true }}
+      performance={{ min: 0.5 }}
       camera={cameraSettings}
       onPointerMissed={() => useRoomStore.getState().clearSelection()}
       className="touch-none"
@@ -86,7 +121,9 @@ export function Viewport() {
       </Suspense>
       <CameraRig />
       <DragController />
+      <SelectedTransformControls />
       <Effects />
+      <ShadowUpdater />
       <ScreenshotBridge />
     </Canvas>
   )

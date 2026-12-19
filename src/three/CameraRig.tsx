@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { useRoomStore } from '../store/useRoomStore'
 
-const ISO_TARGET = new THREE.Vector3(0, 1.15, 0)
+const ISO_TARGET = new THREE.Vector3(0, 1, 0)
 const ISO_AZIMUTH = Math.PI / 4
 const ISO_POLAR = 1.02
 const ISO_RADIUS = 18
@@ -91,11 +91,15 @@ export function CameraRig() {
       makeDefault
       enabled={!dragging}
       target={[ISO_TARGET.x, ISO_TARGET.y, ISO_TARGET.z]}
+      enableRotate
+      enableZoom
       enablePan={false}
-      minPolarAngle={0.55}
-      maxPolarAngle={1.2}
+      minPolarAngle={Math.PI / 6}
+      maxPolarAngle={Math.PI / 2.2}
       minAzimuthAngle={0.06}
       maxAzimuthAngle={Math.PI / 2 - 0.06}
+      minDistance={6}
+      maxDistance={30}
       minZoom={40}
       maxZoom={280}
       enableDamping

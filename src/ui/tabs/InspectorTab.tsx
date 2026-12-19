@@ -1,4 +1,4 @@
-import { Copy, Layers, RotateCcw, RotateCw, Trash2, X } from 'lucide-react'
+import { Copy, Layers, Move3d, Rotate3d, RotateCcw, RotateCw, Trash2, X } from 'lucide-react'
 import { getCatalogItem } from '../../data/catalog'
 import { textures } from '../../data/textures'
 import { useRoomStore } from '../../store/useRoomStore'
@@ -84,8 +84,8 @@ function EmptyInspector() {
             поверх оттенка и не стирает его.
           </li>
           <li>
-            <span className="text-cream-100">3.</span> Перетаскивайте предметы по сетке пола, вращайте на
-            45°/90°, дублируйте и удаляйте.
+            <span className="text-cream-100">3.</span> Перетаскивайте предметы по сетке пола, поднимайте по
+            высоте гизмо или слайдером, вращайте на 90° (R), дублируйте и удаляйте.
           </li>
         </ol>
       </Section>
@@ -93,8 +93,8 @@ function EmptyInspector() {
       <Section title="Горячие клавиши">
         <div className="grid grid-cols-2 gap-1.5 text-[10px] text-muted">
           {[
-            ['R', 'поворот 45°'],
-            ['Shift + R', 'поворот 90°'],
+            ['R', 'поворот +90°'],
+            ['Shift + R', 'поворот −90°'],
             ['Ctrl + D', 'дублировать'],
             ['Delete', 'удалить'],
             ['Ctrl + Z', 'отменить'],
@@ -113,6 +113,40 @@ function EmptyInspector() {
   )
 }
 
+function NumberField({
+  label,
+  value,
+  min,
+  max,
+  step = 0.05,
+  onCommit,
+}: {
+  label: string
+  value: number
+  min: number
+  max: number
+  step?: number
+  onCommit: (value: number) => void
+}) {
+  return (
+    <label className="block">
+      <span className="label-xs">{label}</span>
+      <input
+        type="number"
+        min={min}
+        max={max}
+        step={step}
+        value={Number(value.toFixed(2))}
+        onChange={(event) => {
+          const next = Number(event.target.value)
+          if (Number.isFinite(next)) onCommit(next)
+        }}
+        className="mt-1 w-full rounded-lg border border-white/[0.08] bg-white/[0.03] px-2 py-1.5 text-[12px] tabular-nums text-cream-50 outline-none focus:border-ember-400/60"
+      />
+    </label>
+  )
+}
+
 export function InspectorTab() {
   const object = useSelectedObject()
   const surfaceId = useSelectedSurfaceId()
@@ -127,7 +161,12 @@ export function InspectorTab() {
   const deleteObject = useRoomStore((state) => state.deleteObject)
   const setObjectScale = useRoomStore((state) => state.setObjectScale)
   const setObjectWall = useRoomStore((state) => state.setObjectWall)
+  const setObjectPosition = useRoomStore((state) => state.setObjectPosition)
+  const setObjectRotation = useRoomStore((state) => state.setObjectRotation)
+  const setObjectHeight = useRoomStore((state) => state.setObjectHeight)
   const setRightTab = useUIStore((state) => state.setRightTab)
+  const transformMode = useUIStore((state) => state.transformMode)
+  const setTransformMode = useUIStore((state) => state.setTransformMode)
 
   if (!object && !surfaceId) return <EmptyInspector />
   if (!style) return <EmptyInspector />
@@ -160,10 +199,10 @@ export function InspectorTab() {
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
             {object.mount === 'floor' ? (
               <>
-                <button type="button" className="icon-btn" title="Поворот −45°" onClick={() => rotateObject(-45)}>
+                <button type="button" className="icon-btn" title="Поворот −90° (Shift+R)" onClick={() => rotateObject(-90)}>
                   <RotateCcw size={14} />
                 </button>
-                <button type="button" className="icon-btn" title="Поворот +45°" onClick={() => rotateObject(45)}>
+                <button type="button" className="icon-btn" title="Поворот +90° (R)" onClick={() => rotateObject(90)}>
                   <RotateCw size={14} />
                 </button>
                 <button type="button" className="chip" onClick={() => rotateObject(90)} title="Поворот на 90°">
@@ -214,6 +253,102 @@ export function InspectorTab() {
           </div>
         )}
       </div>
+
+      {object && (
+        <Section title="Позиция и поворот">
+          <div className="mb-3 flex items-center gap-1 rounded-lg border border-white/[0.07] bg-white/[0.03] p-0.5">
+            <button
+              type="button"
+              onClick={() => setTransformMode('translate')}
+              className={`flex flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-[11px] transition ${
+                transformMode === 'translate' ? 'bg-white/[0.1] text-cream-50' : 'text-muted hover:text-cream-100'
+              }`}
+              title="Гизмо перемещения (X/Y/Z)"
+            >
+              <Move3d size={13} /> Перемещение
+            </button>
+            <button
+              type="button"
+              onClick={() => setTransformMode('rotate')}
+              className={`flex flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-[11px] transition ${
+                transformMode === 'rotate' ? 'bg-white/[0.1] text-cream-50' : 'text-muted hover:text-cream-100'
+              }`}
+              title="Гизмо поворота (Y)"
+            >
+              <Rotate3d size={13} /> Поворот
+            </button>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2">
+            <NumberField
+              label="X"
+              value={object.x}
+              min={-2.3}
+              max={2.3}
+              onCommit={(value) => setObjectPosition(object.id, value, object.y, object.z)}
+            />
+            <NumberField
+              label="Y (высота)"
+              value={object.y}
+              min={object.mount === 'wall' ? 0.3 : 0}
+              max={object.mount === 'wall' ? 2.7 : 3}
+              onCommit={(value) => setObjectPosition(object.id, object.x, value, object.z)}
+            />
+            <NumberField
+              label="Z"
+              value={object.z}
+              min={-2.3}
+              max={2.3}
+              onCommit={(value) => setObjectPosition(object.id, object.x, object.y, value)}
+            />
+          </div>
+
+          <div className="mt-3">
+            <Slider
+              label="Высота Y"
+              value={object.y}
+              min={object.mount === 'wall' ? 0.3 : 0}
+              max={object.mount === 'wall' ? 2.7 : 3}
+              step={0.05}
+              format={(value) => `${value.toFixed(2)} м`}
+              onChange={(value) => setObjectHeight(value)}
+              hint="Тяните гизмо вверх/вниз или двигайте слайдер — фонарь можно поднять на любую высоту."
+            />
+          </div>
+
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              className="chip"
+              onClick={() => setObjectHeight(0)}
+              title="Сбросить высоту к полу (Y = 0)"
+            >
+              На пол
+            </button>
+            {object.mount === 'floor' && (
+              <div className="flex flex-1 items-center gap-2">
+                <span className="label-xs shrink-0">Поворот Y</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={359}
+                  step={1}
+                  value={Math.round(object.rotation)}
+                  onChange={(event) => {
+                    const next = Number(event.target.value)
+                    if (Number.isFinite(next)) setObjectRotation(next)
+                  }}
+                  className="w-20 rounded-lg border border-white/[0.08] bg-white/[0.03] px-2 py-1.5 text-[12px] tabular-nums text-cream-50 outline-none focus:border-ember-400/60"
+                />
+                <span className="text-[11px] text-muted">°</span>
+              </div>
+            )}
+          </div>
+          <p className="mt-2 text-[10px] leading-relaxed text-muted/70">
+            R — поворот +90°, Shift+R — −90° (плавная анимация 150 мс). Delete — удалить, Esc — снять выделение.
+          </p>
+        </Section>
+      )}
 
       {object && catalogItem && (
         <Section title="Части объекта">

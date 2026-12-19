@@ -1,7 +1,7 @@
-import { useMemo, useRef } from 'react'
+import { memo, useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { FixedMesh, PMesh, PRounded } from '../parts'
+import { FixedMesh, PInstancedMesh, PMesh, PRounded } from '../parts'
 
 /* ————————————————————————— Ковры ————————————————————————— */
 
@@ -42,7 +42,7 @@ export function RugRound() {
 
 /* ————————————————————————— Свет ————————————————————————— */
 
-export function Candles() {
+export const Candles = memo(function Candles() {
   const flameRef = useRef<THREE.Group>(null)
   useFrame((state) => {
     if (!flameRef.current) return
@@ -51,11 +51,26 @@ export function Candles() {
     flameRef.current.scale.set(1, flicker, 1)
   })
 
-  const candles = [
-    { x: -0.09, z: 0.04, h: 0.2, r: 0.032 },
-    { x: 0.02, z: -0.05, h: 0.28, r: 0.03 },
-    { x: 0.11, z: 0.06, h: 0.15, r: 0.034 },
-  ]
+  const candles = useMemo(
+    () => [
+      { x: -0.09, z: 0.04, h: 0.2, r: 0.032 },
+      { x: 0.02, z: -0.05, h: 0.28, r: 0.03 },
+      { x: 0.11, z: 0.06, h: 0.15, r: 0.034 },
+    ],
+    [],
+  )
+
+  // Unit cylinder scaled per instance — one draw call for all three candles.
+  const waxGeometry = useMemo(() => new THREE.CylinderGeometry(1, 1.05, 1, 16), [])
+  useEffect(() => () => waxGeometry.dispose(), [waxGeometry])
+  const waxItems = useMemo(
+    () =>
+      candles.map((candle) => ({
+        position: [candle.x, 0.055 + candle.h / 2, candle.z] as [number, number, number],
+        scale: [candle.r, candle.h, candle.r] as [number, number, number],
+      })),
+    [candles],
+  )
 
   return (
     <group>
@@ -67,19 +82,17 @@ export function Candles() {
           <PMesh part="holders" position={[0, 0.04, 0]}>
             <cylinderGeometry args={[0.045, 0.05, 0.03, 14]} />
           </PMesh>
-          <PMesh part="wax" position={[0, 0.055 + candle.h / 2, 0]}>
-            <cylinderGeometry args={[candle.r, candle.r * 1.05, candle.h, 16]} />
-          </PMesh>
           <mesh position={[0, 0.06 + candle.h, 0]}>
             <sphereGeometry args={[0.016, 8, 8]} />
             <meshBasicMaterial color="#ffc178" toneMapped={false} />
           </mesh>
         </group>
       ))}
+      <PInstancedMesh part="wax" geometry={waxGeometry} items={waxItems} />
       <group ref={flameRef} />
     </group>
   )
-}
+})
 
 export function FloorLamp() {
   return (

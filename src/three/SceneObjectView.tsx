@@ -1,14 +1,18 @@
-import { useCursor } from '@react-three/drei'
+import { TransformControls, useCursor } from '@react-three/drei'
 import type { ThreeEvent } from '@react-three/fiber'
-import { useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { useRoomStore } from '../store/useRoomStore'
+import { useUIStore } from '../store/useUIStore'
 import { modelRegistry } from './models'
 import { SceneObjectProvider } from './parts'
 
 const WALL_OFFSET = 2.42
 const DEG = Math.PI / 180
+
+/** Live refs to every placed object's root group — used by DragController and TransformControls. */
+export const objectRefs = new Map<string, THREE.Group>()
 
 function SelectionRing() {
   const ref = useRef<THREE.Mesh>(null)
@@ -25,23 +29,64 @@ function SelectionRing() {
   )
 }
 
-export function SceneObjectView({ id }: { id: string }) {
+export const SceneObjectView = memo(function SceneObjectView({ id }: { id: string }) {
   const object = useRoomStore((state) => state.objects.find((item) => item.id === id))
   const selected = useRoomStore((state) => state.selectedId === id)
   const beginDrag = useRoomStore((state) => state.beginDrag)
   const selectObject = useRoomStore((state) => state.selectObject)
   const [hovered, setHovered] = useState(false)
   useCursor(hovered)
+  const groupRef = useRef<THREE.Group>(null)
+
+  useEffect(() => {
+    if (groupRef.current) objectRefs.set(id, groupRef.current)
+    return () => {
+      objectRefs.delete(id)
+    }
+  }, [id])
+
+  // Smooth 150 ms rotation animation (R / Shift+R, inspector buttons).
+  // The store holds the target angle; the mesh lerps towards it in useFrame
+  // without any setState per frame.
+  const targetRotationRef = useRef(0)
+  const isWall = object?.mount === 'wall'
+  const targetRotation = object
+    ? isWall
+      ? object.wall === 'left'
+        ? Math.PI / 2
+        : 0
+      : object.rotation * DEG
+    : 0
+  targetRotationRef.current = targetRotation
+
+  useFrame((_, delta) => {
+    const group = groupRef.current
+    if (!group) return
+    // Don't fight TransformControls while the user rotates by hand.
+    if (useRoomStore.getState().dragId === id) return
+    const target = targetRotationRef.current
+    const current = group.rotation.y
+    // Shortest-path angular difference so 350° → 10° animates +20°, not -340°.
+    let diff = target - current
+    while (diff > Math.PI) diff -= Math.PI * 2
+    while (diff < -Math.PI) diff += Math.PI * 2
+    if (Math.abs(diff) < 0.0005) {
+      group.rotation.y = target
+      return
+    }
+    // ~150 ms ease: exponential damp with lambda ≈ 18 reaches 95% in ~150 ms.
+    const next = current + diff * (1 - Math.exp(-18 * Math.min(delta, 0.05)))
+    group.rotation.y = next
+  })
 
   if (!object) return null
   const Model = modelRegistry[object.type]
 
-  const isWall = object.mount === 'wall'
   const position: [number, number, number] = isWall
     ? object.wall === 'left'
       ? [-WALL_OFFSET, object.y, object.z]
       : [object.x, object.y, -WALL_OFFSET]
-    : [object.x, 0, object.z]
+    : [object.x, object.y, object.z]
   const rotationY = isWall ? (object.wall === 'left' ? Math.PI / 2 : 0) : object.rotation * DEG
 
   const handlePointerDown = (event: ThreeEvent<PointerEvent>) => {
@@ -53,6 +98,7 @@ export function SceneObjectView({ id }: { id: string }) {
 
   return (
     <group
+      ref={groupRef}
       position={position}
       rotation={[0, rotationY, 0]}
       scale={object.scale}
@@ -67,7 +113,7 @@ export function SceneObjectView({ id }: { id: string }) {
       <SceneObjectProvider value={object}>{Model ? <Model /> : null}</SceneObjectProvider>
     </group>
   )
-}
+})
 
 /** Renders all placed objects. */
 export function SceneObjects() {
@@ -79,5 +125,129 @@ export function SceneObjects() {
         <SceneObjectView key={object.id} id={object.id} />
       ))}
     </group>
+  )
+}
+
+const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
+
+/**
+ * Gizmo for the currently selected object.
+ * - mode="translate" (default): X/Y/Z handles, 0.1 m snap, Y clamped to >= 0.
+ * - mode="rotate": Y-axis ring, PI/12 snap.
+ * During the drag the group is moved directly via ref; Zustand is only
+ * committed on mouseUp (single history entry, no per-move re-renders).
+ */
+export function SelectedTransformControls() {
+  const selectedId = useRoomStore((state) => state.selectedId)
+  const mode = useUIStore((state) => state.transformMode)
+  const controls = useThree((state) => state.controls)
+  const controlsRef = useRef<any>(null)
+  const [target, setTarget] = useState<THREE.Group | null>(null)
+
+  useEffect(() => {
+    if (!selectedId) {
+      setTarget(null)
+      return
+    }
+    // Surface selections ("surface:floor" …) have no gizmo.
+    if (selectedId.startsWith('surface:')) {
+      setTarget(null)
+      return
+    }
+    const group = objectRefs.get(selectedId) ?? null
+    setTarget(group)
+    if (!group) {
+      // Object may not be registered yet on the very first frame after add.
+      const timer = window.setTimeout(() => {
+        setTarget(objectRefs.get(selectedId) ?? null)
+      }, 50)
+      return () => window.clearTimeout(timer)
+    }
+  }, [selectedId])
+
+  useEffect(() => {
+    const tc = controlsRef.current
+    if (!tc) return
+    const onDraggingChanged = (event: { value: boolean }) => {
+      const dragging = event.value
+      if (controls) (controls as unknown as { enabled: boolean }).enabled = !dragging
+      document.body.style.cursor = dragging ? 'grabbing' : ''
+      if (dragging) {
+        const id = useRoomStore.getState().selectedId
+        if (id && !id.startsWith('surface:')) useRoomStore.getState().beginDrag(id)
+      }
+    }
+    const onObjectChange = () => {
+      const obj = tc.object
+      if (!obj) return
+      const state = useRoomStore.getState()
+      const sel = state.selectedId
+      if (!sel) return
+      const sceneObj = state.objects.find((o) => o.id === sel)
+      if (!sceneObj) return
+      if (tc.mode === 'translate') {
+        if (sceneObj.mount === 'wall') {
+          if (sceneObj.wall === 'left') {
+            obj.position.x = -WALL_OFFSET
+            obj.position.y = clamp(obj.position.y, 0.3, 2.7)
+            obj.position.z = clamp(obj.position.z, -2.05, 2.05)
+          } else {
+            obj.position.x = clamp(obj.position.x, -2.05, 2.05)
+            obj.position.y = clamp(obj.position.y, 0.3, 2.7)
+            obj.position.z = -WALL_OFFSET
+          }
+        } else {
+          obj.position.x = clamp(obj.position.x, -2.3, 2.3)
+          obj.position.y = clamp(obj.position.y, 0, 3)
+          obj.position.z = clamp(obj.position.z, -2.3, 2.3)
+        }
+      } else {
+        // Rotate mode: keep Y rotation only, snap handled by the control itself.
+        obj.rotation.x = 0
+        obj.rotation.z = 0
+      }
+    }
+    const onMouseUp = () => {
+      const obj = tc.object
+      if (!obj) return
+      const state = useRoomStore.getState()
+      const sel = state.selectedId
+      if (!sel || sel.startsWith('surface:')) return
+      const sceneObj = state.objects.find((o) => o.id === sel)
+      if (!sceneObj) return
+      if (tc.mode === 'translate') {
+        state.markDragMoved()
+        state.setObjectPosition(sel, obj.position.x, obj.position.y, obj.position.z)
+      } else {
+        const deg = ((obj.rotation.y / DEG) % 360 + 360) % 360
+        state.setObjectRotation(deg, sel)
+      }
+      state.endDrag()
+    }
+    tc.addEventListener('dragging-changed', onDraggingChanged as (e: unknown) => void)
+    tc.addEventListener('objectChange', onObjectChange)
+    tc.addEventListener('mouseUp', onMouseUp)
+    return () => {
+      tc.removeEventListener('dragging-changed', onDraggingChanged as (e: unknown) => void)
+      tc.removeEventListener('objectChange', onObjectChange)
+      tc.removeEventListener('mouseUp', onMouseUp)
+      document.body.style.cursor = ''
+    }
+  }, [target, controls])
+
+  if (!target) return null
+
+  return (
+    <TransformControls
+      ref={controlsRef}
+      object={target}
+      mode={mode}
+      showX={mode === 'translate'}
+      showY
+      showZ={mode === 'translate'}
+      translationSnap={0.1}
+      rotationSnap={Math.PI / 12}
+      size={0.85}
+    />
   )
 }

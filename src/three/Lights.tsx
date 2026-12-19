@@ -37,7 +37,7 @@ function FlickeringLight({
     const t = state.clock.elapsedTime * speed + seed
     ref.current.intensity = intensity * (0.84 + Math.sin(t) * 0.1 + Math.sin(t * 2.7 + 1.3) * 0.06)
   })
-  return <pointLight ref={ref} position={position} color={color} intensity={intensity} distance={distance} decay={2} />
+  return <pointLight ref={ref} position={position} color={color} intensity={intensity} distance={distance} decay={2} castShadow={false} />
 }
 
 /** Tone mapping, shadow settings and a soft procedural environment. */
@@ -50,6 +50,9 @@ export function RendererSetup() {
     gl.toneMapping = THREE.ACESFilmicToneMapping
     gl.shadowMap.enabled = true
     gl.shadowMap.type = THREE.PCFSoftShadowMap
+    // Static shadow map: re-rendered only via `needsUpdate` (see ShadowUpdater).
+    gl.shadowMap.autoUpdate = false
+    gl.shadowMap.needsUpdate = true
   }, [gl])
 
   useEffect(() => {
@@ -102,14 +105,14 @@ export function SceneLights() {
       <ambientLight intensity={ambient} color={kelvinColor} />
       <hemisphereLight args={[kelvinColor, '#3a2a1f', fill]} />
 
-      {/* key light through the window */}
+      {/* key light through the window — the ONLY shadow-casting light */}
       <directionalLight
         position={sunPosition}
         intensity={sunIntensity}
         color={sunColor}
         castShadow={lighting.windowLight}
-        shadow-mapSize-width={2048}
-        shadow-mapSize-height={2048}
+        shadow-mapSize-width={1024}
+        shadow-mapSize-height={1024}
         shadow-camera-left={-5.5}
         shadow-camera-right={5.5}
         shadow-camera-top={5.5}
@@ -122,7 +125,7 @@ export function SceneLights() {
       />
 
       {/* cool/warm fill from the camera side so silhouettes stay readable */}
-      <directionalLight position={[6, 4.5, 7]} intensity={fill * 0.8} color={preset.fillColor} />
+      <directionalLight position={[6, 4.5, 7]} intensity={fill * 0.8} color={preset.fillColor} castShadow={false} />
 
       {/* bounce right inside the window */}
       {lighting.windowLight && (
@@ -132,6 +135,7 @@ export function SceneLights() {
           color={sunColor}
           distance={5}
           decay={2}
+          castShadow={false}
         />
       )}
 
@@ -164,6 +168,7 @@ export function SceneLights() {
             intensity={2.2 * lighting.intensity}
             distance={4.6}
             decay={2}
+            castShadow={false}
           />
         ))}
 
@@ -189,6 +194,7 @@ export function SceneLights() {
             intensity={2.6 * lighting.intensity}
             distance={3.4}
             decay={2}
+            castShadow={false}
           />
         ))}
     </group>

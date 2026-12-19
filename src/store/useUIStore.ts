@@ -10,6 +10,8 @@ export interface Toast {
   tone: 'info' | 'warn' | 'success'
 }
 
+export type TransformMode = 'translate' | 'rotate'
+
 interface UIStore {
   rightTab: RightTab
   setRightTab: (tab: RightTab) => void
@@ -29,6 +31,8 @@ interface UIStore {
   notify: (text: string, tone?: Toast['tone']) => void
   screenshotTick: number
   requestScreenshot: () => void
+  transformMode: TransformMode
+  setTransformMode: (mode: TransformMode) => void
 }
 
 let toastId = 0
@@ -59,4 +63,6 @@ export const useUIStore = create<UIStore>()((set) => ({
   },
   screenshotTick: 0,
   requestScreenshot: () => set((s) => ({ screenshotTick: s.screenshotTick + 1 })),
+  transformMode: 'translate',
+  setTransformMode: (mode) => set({ transformMode: mode }),
 }))

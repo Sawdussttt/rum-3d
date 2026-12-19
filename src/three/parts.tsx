@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import type { ThreeElements, ThreeEvent } from '@react-three/fiber'
 import { Edges } from '@react-three/drei'
 import { RoundedBoxGeometry } from 'three-stdlib'
@@ -85,6 +85,71 @@ export function PRounded({ args, radius = 0.04, smoothness = 3, ...rest }: PRoun
     <PMesh {...rest}>
       <primitive object={geometry} attach="geometry" />
     </PMesh>
+  )
+}
+
+export interface InstancedItem {
+  position: [number, number, number]
+  scale: [number, number, number]
+  rotationZ?: number
+  tint?: string
+}
+
+/**
+ * InstancedMesh for repeating sub-meshes (books, candle wax, TV slats…).
+ * One draw call + one material instead of N meshes. Per-instance tint is
+ * carried by `instanceColor` (multiplied with the part colour in the shader).
+ */
+export function PInstancedMesh({
+  part,
+  geometry,
+  items,
+  onPointerDown,
+}: {
+  part: string
+  geometry: THREE.BufferGeometry
+  items: InstancedItem[]
+  onPointerDown?: (e: ThreeEvent<PointerEvent>) => void
+}) {
+  const object = useSceneObject()
+  const style = object.parts[part]
+  const material = useCozyMaterial(style)
+  const selectPart = useRoomStore((state) => state.selectPart)
+  const meshRef = useRef<THREE.InstancedMesh>(null)
+
+  const dummy = useMemo(() => new THREE.Object3D(), [])
+  const color = useMemo(() => new THREE.Color(), [])
+
+  useEffect(() => {
+    const mesh = meshRef.current
+    if (!mesh) return
+    items.forEach((item, index) => {
+      dummy.position.set(...item.position)
+      dummy.scale.set(...item.scale)
+      dummy.rotation.set(0, 0, item.rotationZ ?? 0)
+      dummy.updateMatrix()
+      mesh.setMatrixAt(index, dummy.matrix)
+      mesh.setColorAt(index, color.set(item.tint ?? '#ffffff'))
+    })
+    mesh.instanceMatrix.needsUpdate = true
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+    mesh.count = items.length
+  }, [items, dummy, color])
+
+  const handlePointerDown = (event: ThreeEvent<PointerEvent>) => {
+    if (event.button === 0) selectPart(object.id, part)
+    if (onPointerDown) onPointerDown(event)
+  }
+
+  return (
+    <instancedMesh
+      ref={meshRef}
+      args={[geometry, material, Math.max(1, items.length)]}
+      castShadow
+      receiveShadow
+      frustumCulled={true}
+      onPointerDown={handlePointerDown}
+    />
   )
 }
 
