@@ -26,6 +26,13 @@ function createWindow() {
   })
 
   win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'))
+
+  // DevTools toggle for performance checks (Ctrl/Cmd+Shift+I).
+  win.webContents.on('before-input-event', (event, input) => {
+    if ((input.control || input.meta) && input.shift && input.key.toLowerCase() === 'i') {
+      win.webContents.toggleDevTools()
+    }
+  })
 }
 
 app.whenReady().then(() => {
