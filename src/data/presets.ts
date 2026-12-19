@@ -1,0 +1,433 @@
+import { createSceneObject, createSurfaceStyle } from '../lib/factory'
+import type { RoomPreset } from '../types'
+
+/**
+ * The four reference rooms. They are complete snapshots: surfaces, furniture,
+ * per-part colours/textures and the matching lighting preset.
+ */
+export const roomPresets: RoomPreset[] = [
+  {
+    id: 'alchemist',
+    name: 'Мастерская алхимика',
+    subtitle: 'Каменные стены, котёл и свечи',
+    accent: '#45D6A3',
+    lighting: 'magical-dusk',
+    snapshot: {
+      surfaces: {
+        floor: createSurfaceStyle('#3E3128', 'planks', {
+          texture: { scaleX: 3.6, scaleY: 3.6, bump: 0.5, blend: 'softlight' },
+        }),
+        wallBack: createSurfaceStyle('#615C52', 'stone', {
+          texture: { scaleX: 2.4, scaleY: 2.4, bump: 0.65, strength: 0.95 },
+        }),
+        wallLeft: createSurfaceStyle('#575247', 'stone', {
+          texture: { scaleX: 2.4, scaleY: 2.4, bump: 0.65, strength: 0.95 },
+        }),
+      },
+      objects: [
+        createSceneObject('door', {
+          id: 'alc-door',
+          x: -0.9,
+          wall: 'back',
+          parts: {
+            frame: { color: '#3c2c1f', textureId: 'walnut' },
+            panel: { color: '#4b3626', textureId: 'oak-aged' },
+            handle: { color: '#9c7c46' },
+          },
+        }),
+        createSceneObject('fireplace', {
+          id: 'alc-fireplace',
+          x: 1.2,
+          z: -2.12,
+          parts: {
+            stone: { color: '#6E685D', textureId: 'stone' },
+            mantel: { color: '#46311f', textureId: 'walnut' },
+            hearth: { color: '#57504A', textureId: 'concrete' },
+            logs: { color: '#3f2c1c' },
+          },
+        }),
+        createSceneObject('dresser', {
+          id: 'alc-dresser',
+          x: -1.85,
+          z: -2.2,
+          parts: {
+            body: { color: '#4A3626', textureId: 'walnut' },
+            drawers: { color: '#57402C', textureId: 'oak' },
+            knobs: { color: '#9C7C46' },
+            legs: { color: '#2a1d14' },
+          },
+        }),
+        createSceneObject('bookshelf', {
+          id: 'alc-bookshelf',
+          x: -2.14,
+          z: -1.05,
+          rotation: 90,
+          parts: {
+            frame: { color: '#3F2C1D', textureId: 'walnut' },
+            shelves: { color: '#4D3622', textureId: 'oak' },
+            books: { color: '#8A5A3A' },
+          },
+        }),
+        createSceneObject('window-arched', {
+          id: 'alc-window',
+          z: -0.1,
+          y: 1.62,
+          wall: 'left',
+          parts: {
+            frame: { color: '#3B2D22', textureId: 'walnut' },
+            glass: { color: '#5b6b8c' },
+            sill: { color: '#5b564d', textureId: 'stone' },
+            curtain: { color: '#3d2c4a', textureId: 'velvet' },
+          },
+        }),
+        createSceneObject('stairs', {
+          id: 'alc-stairs',
+          x: -1.55,
+          z: 1.5,
+          rotation: 24,
+          scale: 0.95,
+          parts: {
+            steps: { color: '#58402b', textureId: 'oak-aged' },
+            pole: { color: '#262220', metalness: 0.75 },
+            rail: { color: '#332b25' },
+          },
+        }),
+        createSceneObject('cauldron', {
+          id: 'alc-cauldron',
+          x: 1.55,
+          z: 0.55,
+          parts: {
+            iron: { color: '#2E2C29', metalness: 0.8 },
+            base: { color: '#544c42', textureId: 'stone' },
+            liquid: { color: '#4BD9A2' },
+          },
+        }),
+        createSceneObject('rug-round', {
+          id: 'alc-rug',
+          x: 0.15,
+          z: 0.75,
+          scale: 1.15,
+          parts: {
+            wool: { color: '#5A3F33', textureId: 'knit' },
+            border: { color: '#3E2A22' },
+          },
+        }),
+        createSceneObject('candles', { id: 'alc-candles', x: 0.45, z: -1.62, scale: 0.95 }),
+        createSceneObject('skull', { id: 'alc-skull', x: 0.95, z: -1.5, scale: 0.85, rotation: -25 }),
+        createSceneObject('crystals', { id: 'alc-crystals', x: 2.0, z: 1.85, scale: 1.05 }),
+        createSceneObject('books-stack', { id: 'alc-books', x: -0.75, z: -1.45, scale: 0.95, rotation: 18 }),
+        createSceneObject('wall-shelf', {
+          id: 'alc-shelf',
+          wall: 'back',
+          x: 2.0,
+          y: 2.05,
+          parts: { board: { color: '#46311f', textureId: 'oak-aged' }, brackets: { color: '#262220' } },
+        }),
+      ],
+    },
+  },
+  {
+    id: 'vintage',
+    name: 'Винтажная гостиная',
+    subtitle: 'Изумрудные обои, бордовые кресла, граммофон',
+    accent: '#B08A4A',
+    lighting: 'vintage-tungsten',
+    snapshot: {
+      surfaces: {
+        floor: createSurfaceStyle('#6B4A2F', 'parquet', {
+          texture: { scaleX: 2.8, scaleY: 2.8, bump: 0.4 },
+        }),
+        wallBack: createSurfaceStyle('#22493D', 'damask', {
+          texture: { scaleX: 2.2, scaleY: 2.2, strength: 0.9, blend: 'overlay', bump: 0.22 },
+        }),
+        wallLeft: createSurfaceStyle('#26513F', 'damask', {
+          texture: { scaleX: 2.2, scaleY: 2.2, strength: 0.9, blend: 'overlay', bump: 0.22 },
+        }),
+      },
+      objects: [
+        createSceneObject('fireplace', {
+          id: 'vin-fireplace',
+          x: 1.15,
+          z: -2.12,
+          parts: {
+            stone: { color: '#8D8578', textureId: 'stone' },
+            mantel: { color: '#4A2F20', textureId: 'walnut' },
+            hearth: { color: '#6E675C', textureId: 'concrete' },
+            logs: { color: '#3E2A1C' },
+          },
+        }),
+        createSceneObject('painting', {
+          id: 'vin-painting',
+          x: -1.65,
+          y: 1.95,
+          wall: 'back',
+          scale: 1.1,
+          parts: { frame: { color: '#B08A4A' }, canvas: { color: '#4F6B5A', textureId: 'kraft' } },
+        }),
+        createSceneObject('rug', {
+          id: 'vin-rug',
+          x: 0.1,
+          z: 0.45,
+          scale: 1.35,
+          parts: {
+            wool: { color: '#7D4436', textureId: 'knit' },
+            border: { color: '#4F2A24' },
+          },
+        }),
+        createSceneObject('coffee-table', {
+          id: 'vin-table',
+          x: 0.1,
+          z: 0.15,
+          parts: { top: { color: '#4A2F1E', textureId: 'walnut' }, legs: { color: '#2B1C13' } },
+        }),
+        createSceneObject('armchair', {
+          id: 'vin-armchair-1',
+          x: -0.95,
+          z: 0.65,
+          rotation: 32,
+          parts: {
+            upholstery: { color: '#6E1F2B', textureId: 'velvet' },
+            cushion: { color: '#7C2431', textureId: 'velvet' },
+            pillow: { color: '#EADFCB', textureId: 'linen' },
+            legs: { color: '#3A2418' },
+          },
+        }),
+        createSceneObject('armchair', {
+          id: 'vin-armchair-2',
+          x: 1.4,
+          z: 1.35,
+          rotation: -134,
+          parts: {
+            upholstery: { color: '#264F42', textureId: 'velvet' },
+            cushion: { color: '#2D5B4C', textureId: 'velvet' },
+            pillow: { color: '#D9C08A', textureId: 'linen' },
+            legs: { color: '#3A2418' },
+          },
+        }),
+        createSceneObject('gramophone', {
+          id: 'vin-gramophone',
+          x: -1.95,
+          z: -1.9,
+          rotation: 38,
+          parts: { body: { color: '#4A2F1E', textureId: 'walnut' }, horn: { color: '#B08A4A' }, disc: { color: '#141312' } },
+        }),
+        createSceneObject('bookshelf', {
+          id: 'vin-bookshelf',
+          x: -2.14,
+          z: 0.95,
+          rotation: 90,
+          parts: {
+            frame: { color: '#3A2418', textureId: 'walnut' },
+            shelves: { color: '#4A2F1E', textureId: 'oak' },
+            books: { color: '#6E1F2B' },
+          },
+        }),
+        createSceneObject('window-classic', {
+          id: 'vin-window',
+          z: -0.95,
+          y: 1.75,
+          wall: 'left',
+          parts: {
+            frame: { color: '#EADFCB', textureId: 'ash' },
+            glass: { color: '#cfe0de' },
+            sill: { color: '#CFC3B0', textureId: 'plaster' },
+          },
+        }),
+        createSceneObject('floor-lamp', {
+          id: 'vin-lamp',
+          x: -2.02,
+          z: 2.0,
+          parts: { base: { color: '#8A6A3C' }, shade: { color: '#EADFCB', textureId: 'linen' } },
+        }),
+        createSceneObject('candles', { id: 'vin-candles', x: 0.95, z: -1.55, scale: 0.95 }),
+        createSceneObject('books-stack', { id: 'vin-books', x: -0.4, z: -1.62, rotation: -12 }),
+        createSceneObject('plant-monstera', { id: 'vin-plant', x: 2.05, z: 1.9, scale: 1.05 }),
+      ],
+    },
+  },
+  {
+    id: 'japandi',
+    name: 'Japandi',
+    subtitle: 'Арочное окно, изогнутый диван, лён',
+    accent: '#A8B5A2',
+    lighting: 'daylight',
+    snapshot: {
+      surfaces: {
+        floor: createSurfaceStyle('#C9A87F', 'planks', {
+          texture: { scaleX: 3.4, scaleY: 3.4, strength: 0.8, bump: 0.35 },
+        }),
+        wallBack: createSurfaceStyle('#E9E2D5', 'plaster', {
+          texture: { scaleX: 2.0, scaleY: 2.0, strength: 0.7, bump: 0.18 },
+        }),
+        wallLeft: createSurfaceStyle('#E3DBCB', 'plaster', {
+          texture: { scaleX: 2.0, scaleY: 2.0, strength: 0.7, bump: 0.18 },
+        }),
+      },
+      objects: [
+        createSceneObject('window-arched', {
+          id: 'jap-window',
+          x: -0.4,
+          y: 1.58,
+          wall: 'back',
+          scale: 1.1,
+          parts: {
+            frame: { color: '#CDB28C', textureId: 'ash' },
+            glass: { color: '#E3F0F0' },
+            sill: { color: '#D8CDB9', textureId: 'plaster' },
+            curtain: { color: '#F1E7D6', textureId: 'linen' },
+          },
+        }),
+        createSceneObject('painting', {
+          id: 'jap-painting',
+          x: 1.55,
+          y: 2.0,
+          wall: 'back',
+          scale: 0.9,
+          parts: { frame: { color: '#B49B77' }, canvas: { color: '#B7C2AE', textureId: 'kraft' } },
+        }),
+        createSceneObject('sofa-curved', {
+          id: 'jap-sofa',
+          x: -1.15,
+          z: 0.3,
+          rotation: 90,
+          parts: {
+            upholstery: { color: '#A8B5A2', textureId: 'boucle' },
+            cushions: { color: '#B5C0AE', textureId: 'boucle' },
+            legs: { color: '#8A6F51', textureId: 'oak' },
+          },
+        }),
+        createSceneObject('rug-round', {
+          id: 'jap-rug',
+          x: 0.1,
+          z: 0.3,
+          scale: 1.35,
+          parts: { wool: { color: '#E4D8C3', textureId: 'boucle' }, border: { color: '#CBB89C' } },
+        }),
+        createSceneObject('coffee-table', {
+          id: 'jap-table',
+          x: 0.0,
+          z: 0.2,
+          scale: 0.95,
+          parts: { top: { color: '#B58F63', textureId: 'oak' }, legs: { color: '#8A6A48' } },
+        }),
+        createSceneObject('side-table', {
+          id: 'jap-side',
+          x: 1.75,
+          z: -0.35,
+          parts: { top: { color: '#D8CDB9', textureId: 'plaster' }, legs: { color: '#8A6A48' } },
+        }),
+        createSceneObject('candles', { id: 'jap-candles', x: 1.75, z: -0.35, scale: 0.85 }),
+        createSceneObject('floor-lamp', {
+          id: 'jap-lamp',
+          x: 1.9,
+          z: -1.75,
+          parts: { base: { color: '#7C6A55' }, shade: { color: '#F3E7D3', textureId: 'linen' } },
+        }),
+        createSceneObject('olive-tree', { id: 'jap-olive', x: 2.0, z: 1.85, scale: 1.15 }),
+        createSceneObject('plant-monstera', { id: 'jap-monstera', x: -2.05, z: 1.9, scale: 1.05 }),
+        createSceneObject('books-stack', { id: 'jap-books', x: 0.85, z: 1.55, scale: 0.9, rotation: 12 }),
+        createSceneObject('pillow', {
+          id: 'jap-pillow',
+          x: -0.55,
+          z: 1.15,
+          rotation: 24,
+          parts: { fabric: { color: '#C1775C', textureId: 'boucle' }, trim: { color: '#9C5C46' } },
+        }),
+      ],
+    },
+  },
+  {
+    id: 'modern',
+    name: 'Современная гостиная',
+    subtitle: 'Реечные панели, модульный диван, олива',
+    accent: '#A67A4E',
+    lighting: 'daylight',
+    snapshot: {
+      surfaces: {
+        floor: createSurfaceStyle('#8E8880', 'concrete', {
+          texture: { scaleX: 2.2, scaleY: 2.2, strength: 0.8, bump: 0.25 },
+        }),
+        wallBack: createSurfaceStyle('#6E6961', 'concrete', {
+          texture: { scaleX: 2.0, scaleY: 2.0, strength: 0.85, bump: 0.3 },
+        }),
+        wallLeft: createSurfaceStyle('#D8D2C7', 'plaster', {
+          texture: { scaleX: 2.0, scaleY: 2.0, strength: 0.75, bump: 0.2 },
+        }),
+      },
+      objects: [
+        createSceneObject('tv-console', {
+          id: 'mod-tv',
+          x: 0.45,
+          z: -2.2,
+          parts: {
+            slats: { color: '#A67A4E', textureId: 'oak' },
+            cabinet: { color: '#232323', textureId: 'concrete' },
+            screen: { color: '#0D0F10' },
+          },
+        }),
+        createSceneObject('sofa-corner', {
+          id: 'mod-sofa',
+          x: -1.35,
+          z: 1.0,
+          rotation: 90,
+          parts: {
+            upholstery: { color: '#8B8F93', textureId: 'boucle' },
+            cushions: { color: '#969A9E', textureId: 'boucle' },
+            pillow: { color: '#C08552', textureId: 'velvet' },
+            legs: { color: '#2F2A26' },
+          },
+        }),
+        createSceneObject('rug', {
+          id: 'mod-rug',
+          x: 0.25,
+          z: 0.35,
+          scale: 1.35,
+          parts: { wool: { color: '#9A958C', textureId: 'knit' }, border: { color: '#6E6961' } },
+        }),
+        createSceneObject('coffee-table', {
+          id: 'mod-table',
+          x: 0.25,
+          z: 0.3,
+          parts: { top: { color: '#2B2B2B', textureId: 'concrete' }, legs: { color: '#171717' } },
+        }),
+        createSceneObject('side-table', {
+          id: 'mod-side',
+          x: 1.85,
+          z: 0.75,
+          parts: { top: { color: '#3A3A38', textureId: 'concrete' }, legs: { color: '#171717' } },
+        }),
+        createSceneObject('olive-tree', {
+          id: 'mod-olive',
+          x: 2.0,
+          z: 1.85,
+          scale: 1.3,
+          parts: { pot: { color: '#8D8377', textureId: 'concrete' } },
+        }),
+        createSceneObject('floor-lamp', {
+          id: 'mod-lamp',
+          x: -2.02,
+          z: 2.0,
+          parts: { base: { color: '#2F2A25' }, shade: { color: '#E8DCC8', textureId: 'linen' } },
+        }),
+        createSceneObject('books-stack', { id: 'mod-books', x: 1.4, z: -1.3, rotation: -8 }),
+        createSceneObject('painting', {
+          id: 'mod-painting',
+          x: -0.85,
+          y: 1.9,
+          wall: 'left',
+          scale: 1.05,
+          parts: { frame: { color: '#2A2724' }, canvas: { color: '#B9A98E', textureId: 'plaster' } },
+        }),
+        createSceneObject('pillow', {
+          id: 'mod-pillow',
+          x: 0.55,
+          z: 1.55,
+          rotation: 15,
+          parts: { fabric: { color: '#C08552', textureId: 'boucle' }, trim: { color: '#9A6740' } },
+        }),
+      ],
+    },
+  },
+]
+
+export const presetById = new Map(roomPresets.map((p) => [p.id, p]))
