@@ -24,9 +24,13 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 export function DragController() {
   const { gl, camera, raycaster } = useThree()
   const dragId = useRoomStore((state) => state.dragId)
+  const dragSource = useRoomStore((state) => state.dragSource)
 
   useEffect(() => {
-    if (!dragId) return
+    // Only drags that start on the object body are handled here. Gizmo drags
+    // are owned by TransformControls, which moves the same group — letting both
+    // run would fight over the position on every pointermove.
+    if (!dragId || dragSource !== 'body') return
     const element = gl.domElement
     const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0)
     const backWallPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), WALL_OFFSET)
@@ -98,7 +102,7 @@ export function DragController() {
       window.removeEventListener('pointercancel', handleUp)
       document.body.style.cursor = ''
     }
-  }, [dragId, gl, camera, raycaster])
+  }, [dragId, dragSource, gl, camera, raycaster])
 
   return null
 }

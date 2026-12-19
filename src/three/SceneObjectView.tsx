@@ -93,7 +93,7 @@ export const SceneObjectView = memo(function SceneObjectView({ id }: { id: strin
     if (event.button !== 0) return
     event.stopPropagation()
     selectObject(object.id)
-    beginDrag(object.id)
+    beginDrag(object.id, 'body')
   }
 
   return (
@@ -174,7 +174,7 @@ export function SelectedTransformControls() {
       document.body.style.cursor = dragging ? 'grabbing' : ''
       if (dragging) {
         const id = useRoomStore.getState().selectedId
-        if (id && !id.startsWith('surface:')) useRoomStore.getState().beginDrag(id)
+        if (id && !id.startsWith('surface:')) useRoomStore.getState().beginDrag(id, 'gizmo')
       }
     }
     const onObjectChange = () => {

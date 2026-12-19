@@ -39,6 +39,8 @@ export interface RoomStore {
   selectedId: string | null
   selectedPart: string | null
   dragId: string | null
+  /** Where the current drag started: object body (floor drag) or gizmo handle. */
+  dragSource: 'body' | 'gizmo' | null
   presetId: string
   lighting: LightingState
 
@@ -76,7 +78,7 @@ export interface RoomStore {
   setObjectPosition: (id: string, x: number, y: number, z: number) => void
   setObjectRotation: (rotation: number, id?: string) => void
   setObjectHeight: (y: number, id?: string) => void
-  beginDrag: (id: string) => void
+  beginDrag: (id: string, source?: 'body' | 'gizmo') => void
   markDragMoved: () => void
   dragObjectTo: (x: number, y: number, z: number) => void
   endDrag: () => void
@@ -151,6 +153,7 @@ export const useRoomStore = create<RoomStore>()((set, get) => {
     selectedId: null,
     selectedPart: null,
     dragId: null,
+    dragSource: null,
     presetId: initialPreset.id,
     lighting: lightingStateFromPreset(initialPreset.lighting),
     past: [],
@@ -456,12 +459,17 @@ export const useRoomStore = create<RoomStore>()((set, get) => {
       })
     },
 
-    beginDrag: (id) => {
+    beginDrag: (id, source = 'body') => {
       const obj = get().objects.find((o) => o.id === id)
       if (!obj) return
       // History is recorded on the first real move, so a simple click doesn't
       // pollute the undo stack.
-      set({ dragId: id, selectedId: id, selectedPart: get().selectedPart ?? Object.keys(obj.parts)[0] ?? null })
+      set({
+        dragId: id,
+        dragSource: source,
+        selectedId: id,
+        selectedPart: get().selectedPart ?? Object.keys(obj.parts)[0] ?? null,
+      })
     },
 
     markDragMoved: () => {
@@ -477,7 +485,7 @@ export const useRoomStore = create<RoomStore>()((set, get) => {
       patchObject(id, (obj) => ({ ...obj, x, y, z }))
     },
 
-    endDrag: () => set({ dragId: null, _lastTag: null }),
+    endDrag: () => set({ dragId: null, dragSource: null, _lastTag: null }),
 
     loadPreset: (presetId) => {
       const preset = presetById.get(presetId)
