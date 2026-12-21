@@ -45,3 +45,38 @@ jobs:
           files: release/*.exe
           body_path: release/README_RELEASE.md
           fail_on_unmatched_files: true
+
+  # Temporary headless WebGL probe — remove once rendering is verified.
+  probe:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web bundle
+        run: npm run build
+
+      - name: Install probe deps
+        run: npm i -D --no-save playwright pngjs yaml
+
+      - name: Install Chromium
+        run: npx playwright install chromium
+
+      - name: Serve preview
+        run: |
+          nohup npx vite preview --port 4173 --host 127.0.0.1 --strictPort > /tmp/preview.log 2>&1 &
+          sleep 6
+          curl -sf http://127.0.0.1:4173/ > /dev/null && echo "preview up"
+
+      - name: Probe
+        run: node .github/scripts/probe.mjs
