@@ -147,19 +147,19 @@ export interface WallFit {
 }
 
 export const WALL_FIT: Record<string, WallFit> = {
-  'window-arched': { back: -0.06, half: 1.125 },
+  'window-arched': { back: -0.03, half: 1.125 },
   'window-classic': { back: -0.03, half: 0.82 },
   door: { back: -0.05, half: 0.61 },
   painting: { back: -0.035, half: 0.5 },
   'wall-shelf': { back: -0.05, half: 0.6 },
   'kitchen-wall-cabinet': { back: -0.17, half: 1.2 },
-  'shoji-screen': { back: -0.045, half: 0.96 },
-  lantern: { back: -0.18, half: 0.19 },
+  'shoji-screen': { back: -0.025, half: 0.96 },
+  lantern: { back: -0.17, half: 0.19 },
   blinds: { back: -0.04, half: 0.78, layer: 1 },
   mirror: { back: -0.041, half: 0.495 },
   radiator: { back: -0.028, half: 0.35 },
-  'wall-clock': { back: -0.028, half: 0.252 },  // torus rim (r 0.24 + tube 0.03) centred 0.01 in front
-  'range-hood': { back: -0.3, half: 0.297 },  // 4-sided cone rotated 45°: half-diagonal 0.42*sqrt(2)/2
+  'wall-clock': { back: -0.02, half: 0.252 },  // torus rim (r 0.24 + tube 0.03) centred 0.01 in front
+  'range-hood': { back: -0.297, half: 0.297 },  // 4-sided cone rotated 45°: half-diagonal 0.42*sqrt(2)/2
 }
 
 export const DEFAULT_WALL_FIT: WallFit = { back: -0.05, half: 0.5 }

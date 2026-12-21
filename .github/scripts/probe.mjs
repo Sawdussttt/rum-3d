@@ -106,17 +106,17 @@ try {
     store.getState().loadPreset('nordic-kitchen')
     const objects = store.getState().objects.map((o) => ({ ...o }))
     const cabinet = objects.find((o) => o.type === 'kitchen-wall-cabinet')
-    const window = objects.find((o) => o.type === 'window-classic')
-    if (!cabinet || !window) return { error: 'missing objects' }
+    const win = objects.find((o) => o.type === 'window-classic')
+    if (!cabinet || !win) return { error: 'missing objects' }
     // drop the cabinet on the window's wall, right on top of the window
     const moved = objects.map((o) =>
       o.id === cabinet.id
-        ? { ...o, wall: window.wall, x: window.wall === 'left' ? o.x : window.x, z: window.wall === 'left' ? window.z : o.z }
+        ? { ...o, wall: win.wall, x: win.wall === 'left' ? o.x : win.x, z: win.wall === 'left' ? win.z : o.z }
         : o,
     )
     const result = fit(moved)
     const placed = result.objects.find((o) => o.id === cabinet.id)
-    const strip = { min: window.x - 0.82, max: window.x + 0.82 }
+    const strip = { min: win.x - 0.82, max: win.x + 0.82 }
     const along = placed.wall === 'left' ? placed.z : placed.x
     const cabinetHalf = 1.2
     const coversWindow = along - cabinetHalf < strip.max && strip.min < along + cabinetHalf
