@@ -143,6 +143,7 @@ function DebugBridge() {
           contextLost: gl.getContext().isContextLost(),
         }
       },
+      THREE,
       bounds: () => {
         const objects = useRoomStore.getState().objects
         return checkRoomBounds(objects)

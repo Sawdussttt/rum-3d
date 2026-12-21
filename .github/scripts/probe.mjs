@@ -446,6 +446,45 @@ try {
     // Screenshot the room so the report can judge exposure and composition.
     const shot = `/tmp/preset-${id}.png`
     await page.screenshot({ path: shot })
+    // Real geometry check: Box3 of every object must stay inside the room.
+    let realGeometry = null
+    try {
+      const boxes = await page.evaluate(() => {
+        const { scene, store, THREE } = window.__rum
+        const out = []
+        store.getState().objects.forEach((obj) => {
+          const group = scene.getObjectByName(obj.id)
+          if (!group) {
+            out.push({ id: obj.id, missing: true })
+            return
+          }
+          const box = new THREE.Box3().setFromObject(group)
+          out.push({
+            id: obj.id,
+            type: obj.type,
+            mount: obj.mount,
+            min: { x: +box.min.x.toFixed(3), y: +box.min.y.toFixed(3), z: +box.min.z.toFixed(3) },
+            max: { x: +box.max.x.toFixed(3), y: +box.max.y.toFixed(3), z: +box.max.z.toFixed(3) },
+          })
+        })
+        return out
+      })
+      const problems = []
+      boxes.forEach((box) => {
+        if (box.missing) {
+          problems.push(`${box.id}: group missing`)
+          return
+        }
+        if (box.min.y < -0.005) problems.push(`${box.id} (${box.type}) below floor: y=${box.min.y}`)
+        if (box.min.z < -2.505) problems.push(`${box.id} (${box.type}) past back wall: z=${box.min.z}`)
+        if (box.min.x < -2.505) problems.push(`${box.id} (${box.type}) past left wall: x=${box.min.x}`)
+        if (box.max.x > 2.505 || box.max.z > 2.505) problems.push(`${box.id} (${box.type}) past platform edge`)
+        if (box.mount === 'wall' && box.max.y > 3.005) problems.push(`${box.id} (${box.type}) above the wall`)
+      })
+      realGeometry = { count: boxes.length, problems }
+    } catch (error) {
+      realGeometry = { error: String(error) }
+    }
     const entry = await page.evaluate((presetId) => {
       const state = window.__rum.store.getState()
       const found = state.objects.every((obj) => {
@@ -482,6 +521,7 @@ try {
           violations: bounds.violations,
           count: bounds.items.length,
         },
+        realGeometry,
         stats: window.__rum.stats(),
       }
     }, id)
