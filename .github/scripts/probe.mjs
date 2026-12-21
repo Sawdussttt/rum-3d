@@ -552,7 +552,13 @@ try {
             if (overlap) problems.push(`${a.id} (${a.type}) overlaps ${b.id} (${b.type})`)
           }
         }
-        return { count: boxes.length, problems, gaps, offenders: boxes.filter((b) => problems.some((p) => p.startsWith(b.id + ' '))) }
+        const offenders = boxes.filter((b) => problems.some((p) => p.startsWith(b.id + ' ')))
+        return {
+          count: boxes.length,
+          problems,
+          gaps,
+          offenders: offenders.map((b) => ({ id: b.id, type: b.type, min: b.min, max: b.max })),
+        }
       })
       probeGeometry = geometryResult
     } catch (error) {
