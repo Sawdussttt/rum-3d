@@ -99,6 +99,7 @@ export const SceneObjectView = memo(function SceneObjectView({ id }: { id: strin
   return (
     <group
       ref={groupRef}
+      name={object.id}
       position={position}
       rotation={[0, rotationY, 0]}
       scale={object.scale}

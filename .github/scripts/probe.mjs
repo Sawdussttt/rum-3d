@@ -71,15 +71,16 @@ try {
     const after = await page.evaluate(
       ({ id, partId }) => {
         const obj = (window).__rum.store.getState().objects.find((o) => o.id === id)
+        const group = (window).__rum.scene.getObjectByName(id)
         let materialColor = null
-        ;(window).__rum.scene.traverse((child) => {
+        group?.traverse((child) => {
           if (materialColor) return
           const material = child.material
           if (child.isMesh && material && material.color && material.userData?.cozy) {
             materialColor = `#${material.color.getHexString()}`
           }
         })
-        return { color: obj.parts[partId].color, firstCozyMaterialColor: materialColor }
+        return { color: obj.parts[partId].color, groupFound: !!group, firstCozyMaterialColor: materialColor }
       },
       before,
     )
