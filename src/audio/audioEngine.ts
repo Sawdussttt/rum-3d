@@ -397,6 +397,9 @@ class AudioEngine {
     hiss.start()
     hissLfo.start()
 
+    // the handle must exist before the first bubble is scheduled
+    this.cauldronNodes = { stop: () => undefined }
+
     const generation = this.loopGeneration
     const scheduleBubble = () => {
       if (!this.cauldronNodes || generation !== this.loopGeneration) return
@@ -426,7 +429,6 @@ class AudioEngine {
       window.setTimeout(scheduleBubble, 250 + Math.random() * 950)
     }
     scheduleBubble()
-
 
     this.cauldronNodes = {
       stop: () => {
