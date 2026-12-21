@@ -481,9 +481,9 @@ try {
         if (box.max.x > 2.505 || box.max.z > 2.505) problems.push(`${box.id} (${box.type}) past platform edge`)
         if (box.mount === 'wall' && box.max.y > 3.005) problems.push(`${box.id} (${box.type}) above the wall`)
       })
-      realGeometry = { count: boxes.length, problems }
+      window.__rumProbeGeometry = { count: boxes.length, problems }
     } catch (error) {
-      realGeometry = { error: String(error) }
+      window.__rumProbeGeometry = { error: String(error) }
     }
     const entry = await page.evaluate((presetId) => {
       const state = window.__rum.store.getState()
@@ -521,7 +521,7 @@ try {
           violations: bounds.violations,
           count: bounds.items.length,
         },
-        realGeometry,
+        realGeometry: window.__rumProbeGeometry ?? null,
         stats: window.__rum.stats(),
       }
     }, id)
