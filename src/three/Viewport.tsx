@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useMemo } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing'
+import * as THREE from 'three'
 import { useRoomStore } from '../store/useRoomStore'
 import { useUIStore } from '../store/useUIStore'
 import { CameraRig } from './CameraRig'
@@ -65,6 +66,65 @@ function ShadowUpdater() {
   return null
 }
 
+/**
+ * Exposes a tiny read-only handle on `window.__rum` so automated render
+ * checks (CI) can inspect the scene without a human looking at the screen.
+ * Never mutates anything.
+ */
+function DebugBridge() {
+  const { gl, scene } = useThree()
+  useEffect(() => {
+    const w = window as unknown as { __rum?: unknown }
+    w.__rum = {
+      gl,
+      scene,
+      stats: () => {
+        let meshes = 0
+        let visibleMeshes = 0
+        let hiddenMeshes = 0
+        let zeroOpacity = 0
+        let noMaterial = 0
+        const materials = new Set<string>()
+        scene.traverse((obj) => {
+          const mesh = obj as THREE.Mesh
+          if (!mesh.isMesh) return
+          meshes++
+          if (!mesh.visible) {
+            hiddenMeshes++
+            return
+          }
+          visibleMeshes++
+          const material = mesh.material as THREE.Material | undefined
+          if (!material) {
+            noMaterial++
+            return
+          }
+          materials.add(material.type)
+          if (material.opacity === 0) zeroOpacity++
+        })
+        return {
+          meshes,
+          visibleMeshes,
+          hiddenMeshes,
+          zeroOpacity,
+          noMaterial,
+          materialTypes: [...materials].sort(),
+          programs: gl.info.programs?.length ?? 0,
+          calls: gl.info.render.calls,
+          triangles: gl.info.render.triangles,
+          geometries: gl.info.memory.geometries,
+          textures: gl.info.memory.textures,
+          contextLost: gl.getContext().isContextLost(),
+        }
+      },
+    }
+    return () => {
+      delete (window as unknown as { __rum?: unknown }).__rum
+    }
+  }, [gl, scene])
+  return null
+}
+
 /** Renders one extra frame and downloads the canvas as PNG. */
 function ScreenshotBridge() {
   const { gl } = useThree()
@@ -125,6 +185,7 @@ export function Viewport() {
       <Effects />
       <ShadowUpdater />
       <ScreenshotBridge />
+      <DebugBridge />
     </Canvas>
   )
 }
