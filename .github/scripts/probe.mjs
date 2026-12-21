@@ -501,7 +501,7 @@ try {
     } catch (error) {
       exposure = { error: String(error) }
     }
-    results.push({ ...entry.state, stats: entry.stats, exposure })
+    results.push({ ...entry, exposure })
   }
   // palette apply must repaint, not rebuild the scene
   await page.evaluate(() => window.__rum.store.getState().loadPreset('detective'))
