@@ -78,6 +78,7 @@ function DebugBridge() {
     w.__rum = {
       gl,
       scene,
+      store: useRoomStore,
       stats: () => {
         let meshes = 0
         let visibleMeshes = 0

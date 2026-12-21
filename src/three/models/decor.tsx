@@ -1,7 +1,7 @@
 import { memo, useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { FixedMesh, PInstancedMesh, PMesh, PRounded } from '../parts'
+import { FixedMesh, PInstancedMesh, PMesh, PRounded, useSceneObject } from '../parts'
 
 /* ————————————————————————— Ковры ————————————————————————— */
 
@@ -298,6 +298,10 @@ export function Gramophone() {
 }
 
 export function Cauldron() {
+  const object = useSceneObject()
+  // The glow + smoke follow the potion colour so recolouring the "Зелье" part
+  // is immediately visible, not just on the liquid disc.
+  const liquidColor = object.parts.liquid?.color ?? '#5fd6a4'
   const smokeRefs = useRef<(THREE.Mesh | null)[]>([])
   const glowRef = useRef<THREE.Mesh>(null)
 
@@ -348,7 +352,7 @@ export function Cauldron() {
       </PMesh>
       <mesh ref={glowRef} position={[0, 0.84, 0]}>
         <sphereGeometry args={[0.16, 14, 12]} />
-        <meshBasicMaterial color="#5fe0b0" transparent opacity={0.32} toneMapped={false} />
+        <meshBasicMaterial color={liquidColor} transparent opacity={0.32} toneMapped={false} />
       </mesh>
       {[0, 1, 2].map((index) => (
         <mesh
@@ -359,7 +363,7 @@ export function Cauldron() {
           position={[0, 0.9, 0]}
         >
           <sphereGeometry args={[1, 10, 8]} />
-          <meshBasicMaterial color="#7ef0c4" transparent opacity={0.2} depthWrite={false} toneMapped={false} />
+          <meshBasicMaterial color={liquidColor} transparent opacity={0.2} depthWrite={false} toneMapped={false} />
         </mesh>
       ))}
       {/* small fire under the cauldron */}
@@ -399,6 +403,8 @@ export function Skull() {
 }
 
 export function Crystals() {
+  const object = useSceneObject()
+  const crystalColor = object.parts.crystal?.color ?? '#7fe6c8'
   const shards = [
     { x: 0, z: 0, h: 0.52, r: 0.075, tilt: 0.04, rot: 0.2 },
     { x: 0.16, z: 0.06, h: 0.36, r: 0.055, tilt: 0.25, rot: 1.1 },
@@ -420,7 +426,7 @@ export function Crystals() {
       ))}
       <mesh position={[0, 0.3, 0]}>
         <sphereGeometry args={[0.14, 12, 10]} />
-        <meshBasicMaterial color="#8ff2d6" transparent opacity={0.18} toneMapped={false} />
+        <meshBasicMaterial color={crystalColor} transparent opacity={0.18} toneMapped={false} />
       </mesh>
     </group>
   )

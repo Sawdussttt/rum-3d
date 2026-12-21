@@ -25,6 +25,44 @@ const canvasInfo = await page.evaluate(() => {
   return c ? { w: c.width, h: c.height, cssW: c.clientWidth, cssH: c.clientHeight } : null
 })
 
+// Recolour the first floor object's first part and confirm the store + mesh
+// material both change (regression guard for "colour picker does nothing").
+let recolour = null
+try {
+  const before = await page.evaluate(() => {
+    const s = (window).__rum.store.getState()
+    const obj = s.objects.find((o) => o.mount === 'floor')
+    if (!obj) return null
+    const partId = Object.keys(obj.parts)[0]
+    return { id: obj.id, partId, color: obj.parts[partId].color }
+  })
+  if (before) {
+    await page.evaluate(
+      ({ id, partId }) => (window).__rum.store.getState().updatePart(id, partId, { color: '#ff2d55' }),
+      before,
+    )
+    await page.waitForTimeout(1200)
+    const after = await page.evaluate(
+      ({ id, partId }) => {
+        const obj = (window).__rum.store.getState().objects.find((o) => o.id === id)
+        let materialColor = null
+        ;(window).__rum.scene.traverse((child) => {
+          if (materialColor) return
+          const material = child.material
+          if (child.isMesh && material && material.color && material.userData?.cozy) {
+            materialColor = `#${material.color.getHexString()}`
+          }
+        })
+        return { color: obj.parts[partId].color, firstCozyMaterialColor: materialColor }
+      },
+      before,
+    )
+    recolour = { before, after }
+  }
+} catch (error) {
+  recolour = { error: String(error) }
+}
+
 const shot = `/tmp/probe-${Date.now()}.png`
 await page.screenshot({ path: shot })
 
@@ -63,6 +101,10 @@ const report = [
   '=== STATS ===',
   '```json',
   JSON.stringify(stats, null, 2),
+  '```',
+  '=== RECOLOUR ===',
+  '```json',
+  JSON.stringify(recolour),
   '```',
   '=== PIXELS ===',
   '```json',
