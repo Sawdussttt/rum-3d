@@ -496,7 +496,9 @@ try {
           for (let j = i + 1; j < wallItems.length; j += 1) {
             const a = wallItems[i]
             const b = wallItems[j]
-            if (a.position.x < -2.4 !== b.position.x < -2.4) continue
+            const aLeft = Math.abs(a.rotationY - Math.PI / 2) < 0.2 || Math.abs(a.rotationY + Math.PI / 2) < 0.2
+            const bLeft = Math.abs(b.rotationY - Math.PI / 2) < 0.2 || Math.abs(b.rotationY + Math.PI / 2) < 0.2
+            if (aLeft !== bLeft) continue
             const layered =
               a.type === 'blinds' || b.type === 'blinds' ||
               a.type.startsWith('window-') || b.type.startsWith('window-')

@@ -895,7 +895,7 @@ export const roomPresets: RoomPreset[] = [
         }),
         createSceneObject('shoji-screen', {
           id: 'kyo-shoji-2',
-          x: 1.05,
+          x: 1.08,
           y: 1.02,
           wall: 'left',
           parts: { frame: { color: '#4A3324', textureId: 'walnut' }, paper: { color: '#F3EFE6', textureId: 'shoji' } },
