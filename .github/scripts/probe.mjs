@@ -443,19 +443,44 @@ try {
   for (const id of presetIds) {
     await page.evaluate((presetId) => window.__rum.store.getState().loadPreset(presetId), id)
     await page.waitForTimeout(1200)
+    // Screenshot the room so the report can judge exposure and composition.
+    const shot = `/tmp/preset-${presetId}.png`
+    await page.screenshot({ path: shot })
     const entry = await page.evaluate((presetId) => {
       const state = window.__rum.store.getState()
       const found = state.objects.every((obj) => {
         const def = obj.type
         return typeof def === 'string'
       })
-      // Screenshot the room so the report can judge exposure and composition.
-      const shot = `/tmp/preset-${presetId}.png`
-      return { shot, state: { id: presetId, presetId: state.presetId, objects: state.objects.length, types: Array.from(new Set(state.objects.map((o) => o.type))), ok: found }, stats: window.__rum.stats() }
+      // A fresh preset must show no selection and no transform gizmo.
+      // A fresh preset must show no selection and no visible transform gizmo.
+      let gizmo = null
+      try {
+        gizmo = (() => {
+          const found = []
+          window.__rum.scene?.traverse((obj) => {
+            const name = String(obj.type ?? '') + ':' + String(obj.constructor?.name ?? '')
+            if (name.toLowerCase().includes('transformcontrols')) {
+              found.push({ name, visible: !!obj.visible, parentVisible: !!obj.parent?.visible })
+            }
+          })
+          return { present: found.length, visible: found.filter((f) => f.visible && f.parentVisible).length, details: found }
+        })()
+      } catch (error) {
+        gizmo = `err:${String(error)}`
+      }
+      return {
+        id: presetId,
+        presetId: state.presetId,
+        objects: state.objects.length,
+        types: Array.from(new Set(state.objects.map((o) => o.type))),
+        ok: found,
+        selectedId: state.selectedId ?? null,
+        selectedPart: state.selectedPart ?? null,
+        gizmo,
+        stats: window.__rum.stats(),
+      }
     }, id)
-    await page.screenshot({ path: entry.shot })
-    const shot = entry.shot
-    delete entry.shot
     // Per-preset exposure: average luma + share of blown-out pixels.
     let exposure = null
     try {

@@ -253,9 +253,9 @@ export function RangeHood() {
       <PMesh part="filter" position={[0, -0.2, 0]} rotation={[0, Math.PI / 4, 0]}>
         <cylinderGeometry args={[0.34, 0.34, 0.02, 4]} />
       </PMesh>
-      {/* chimney up to the ceiling */}
-      <PMesh part="body" position={[0, 0.42, 0]}>
-        <boxGeometry args={[0.26, 0.64, 0.26]} />
+      {/* chimney up to the ceiling (wall default y = 1.7 -> duct top at ~2.96) */}
+      <PMesh part="body" position={[0, 0.735, 0]}>
+        <boxGeometry args={[0.26, 1.05, 0.26]} />
       </PMesh>
     </group>
   )
@@ -399,13 +399,13 @@ export function Bathtub() {
         <circleGeometry args={[0.74, 48]} />
       </PMesh>
       {/* floor-standing brass filler */}
-      <PMesh part="tap" position={[0.62, 0.42, -0.52]}>
+      <PMesh part="tap" position={[0.98, 0.42, -0.28]}>
         <cylinderGeometry args={[0.024, 0.03, 0.84, 12]} />
       </PMesh>
-      <PMesh part="tap" position={[0.62, 0.86, -0.42]} rotation={[HALF_PI, 0, 0]}>
+      <PMesh part="tap" position={[0.98, 0.86, -0.28]} rotation={[HALF_PI, 0, 0]}>
         <torusGeometry args={[0.1, 0.022, 8, 20, Math.PI]} />
       </PMesh>
-      <PMesh part="tap" position={[0.62, 0.86, -0.32]} rotation={[0, 0, 0]}>
+      <PMesh part="tap" position={[0.98, 0.86, -0.18]}>
         <cylinderGeometry args={[0.022, 0.022, 0.06, 10]} />
       </PMesh>
     </group>
@@ -558,11 +558,26 @@ export function LaundryBasket() {
 }
 
 export function BathMat() {
+  // Scalloped edge: a ring of flattened lobes around an oval mat.
+  const lobes = useMemo(() => new THREE.SphereGeometry(0.075, 12, 8), [])
+  useEffect(() => () => lobes.dispose(), [lobes])
   return (
     <group>
-      <PMesh part="fabric" position={[0, 0.012, 0]}>
-        <cylinderGeometry args={[0.34, 0.34, 0.024, 28]} />
+      <PMesh part="fabric" position={[0, 0.012, 0]} scale={[1.35, 1, 1]}>
+        <cylinderGeometry args={[0.3, 0.3, 0.024, 36]} />
       </PMesh>
+      <PInstancedMesh
+        part="fabric"
+        geometry={lobes}
+        items={Array.from({ length: 18 }, (_, index) => {
+          const angle = (index / 18) * Math.PI * 2
+          return {
+            position: [Math.cos(angle) * 0.4, 0.012, Math.sin(angle) * 0.3] as [number, number, number],
+            scale: [1, 0.34, 1] as [number, number, number],
+            rotationZ: 0,
+          }
+        })}
+      />
     </group>
   )
 }
