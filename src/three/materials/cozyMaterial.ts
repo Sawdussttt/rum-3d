@@ -57,6 +57,7 @@ export type CozyMaterial = THREE.MeshStandardMaterial & { userData: { cozy: Cozy
 
 const VERT_DECL = `
 varying vec3 vCozyWorld;
+varying vec2 vCozyUv;
 `
 
 const FRAG_DECL = /* glsl */ `
@@ -70,10 +71,11 @@ uniform vec2 uCozyOffset;
 uniform float uCozyBump;
 uniform float uCozyRough;
 varying vec3 vCozyWorld;
+varying vec2 vCozyUv;
 
 // Tiling is applied in the shader: rotate → repeat → offset, around UV centre.
 vec2 cozyUV() {
-  vec2 uv = vUv - 0.5;
+  vec2 uv = vCozyUv - 0.5;
   float c = cos(uCozyRot);
   float s = sin(uCozyRot);
   uv = mat2(c, -s, s, c) * uv;
@@ -161,10 +163,6 @@ export function createCozyMaterial(): CozyMaterial {
     vertexColors: false,
   }) as CozyMaterial
 
-  // `USE_UV` guarantees the vUv varying exists even without any classic map slot.
-  const withDefines = material as unknown as { defines?: Record<string, unknown> }
-  withDefines.defines = { ...(withDefines.defines ?? {}), USE_UV: '' }
-
   const uniforms: CozyUniforms = {
     uCozyTex: { value: getWhitePixel() },
     uCozyHasTex: { value: 0 },
@@ -184,7 +182,10 @@ export function createCozyMaterial(): CozyMaterial {
 
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${VERT_DECL}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\n vCozyWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;`)
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>\n vCozyWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\n vCozyUv = uv;`,
+      )
 
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${FRAG_DECL}`)
