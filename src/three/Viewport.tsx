@@ -147,7 +147,11 @@ function DebugBridge() {
       THREE,
       fit: (objects: SceneObject[]) => {
         const result = validateAndFitPreset(objects)
-        return { changed: result.changed, violations: result.report.violations }
+        return {
+          objects: result.objects,
+          changed: result.changed,
+          violations: result.report.violations,
+        }
       },
       bounds: () => {
         const objects = useRoomStore.getState().objects
