@@ -55,13 +55,30 @@ if (fs.existsSync(shot)) {
   }
 }
 
-console.log('=== CANVAS ===')
-console.log(JSON.stringify(canvasInfo))
-console.log('=== STATS ===')
-console.log(JSON.stringify(stats, null, 2))
-console.log('=== PIXELS ===')
-console.log(JSON.stringify(pixelSummary))
-console.log('=== CONSOLE (first 60) ===')
-console.log(logs.slice(0, 60).join('\n'))
+const report = [
+  '=== CANVAS ===',
+  '```json',
+  JSON.stringify(canvasInfo),
+  '```',
+  '=== STATS ===',
+  '```json',
+  JSON.stringify(stats, null, 2),
+  '```',
+  '=== PIXELS ===',
+  '```json',
+  JSON.stringify(pixelSummary),
+  '```',
+  '=== CONSOLE (first 80) ===',
+  '```',
+  logs.slice(0, 80).join('\n'),
+  '```',
+].join('\n')
+
+console.log(report)
+
+// Also persist for the workflow's report step (run logs are not downloadable
+// from this sandbox).
+const outFile = process.env.PROBE_OUT ?? 'probe-result.md'
+fs.writeFileSync(outFile, report)
 
 await browser.close()
