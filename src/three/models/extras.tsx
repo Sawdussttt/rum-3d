@@ -587,7 +587,7 @@ export function BathMat() {
         items={Array.from({ length: 18 }, (_, index) => {
           const angle = (index / 18) * Math.PI * 2
           return {
-            position: [Math.cos(angle) * 0.4, 0.012, Math.sin(angle) * 0.3] as [number, number, number],
+            position: [Math.cos(angle) * 0.4, 0.033, Math.sin(angle) * 0.3] as [number, number, number],
             scale: [1, 0.34, 1] as [number, number, number],
             rotationZ: 0,
           }
@@ -1117,7 +1117,7 @@ export function BookSingle() {
     <group>
       <PRounded part="pages" args={[0.16, 0.04, 0.22]} radius={0.008} position={[0, 0.02, 0]} />
       <PRounded part="cover" args={[0.17, 0.012, 0.23]} radius={0.004} position={[0, 0.045, 0]} />
-      <PRounded part="cover" args={[0.17, 0.012, 0.23]} radius={0.004} position={[0, -0.005, 0]} />
+      <PRounded part="cover" args={[0.17, 0.012, 0.23]} radius={0.004} position={[0, 0.004, 0]} />
     </group>
   )
 }

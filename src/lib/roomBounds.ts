@@ -61,7 +61,7 @@ export const OBJECT_HALF: Record<string, HalfExtents> = {
   'wood-armchair': { x: 0.4, z: 0.36 },
   'desk-lamp': { x: 0.1, z: 0.1 },
   'vintage-phone': { x: 0.13, z: 0.13 },
-  typewriter: { x: 0.17, z: 0.14 },
+  typewriter: { x: 0.17, z: 0.16 },
   'book-single': { x: 0.09, z: 0.12 },
   candles: { x: 0.13, z: 0.13 },
   'file-boxes': { x: 0.17, z: 0.13 },
@@ -158,8 +158,8 @@ export const WALL_FIT: Record<string, WallFit> = {
   blinds: { back: -0.04, half: 0.78, layer: 1 },
   mirror: { back: -0.041, half: 0.495 },
   radiator: { back: -0.028, half: 0.35 },
-  'wall-clock': { back: -0.052, half: 0.252 },
-  'range-hood': { back: -0.297, half: 0.297 },
+  'wall-clock': { back: -0.032, half: 0.252 },
+  'range-hood': { back: 0, half: 0.297 },
 }
 
 export const DEFAULT_WALL_FIT: WallFit = { back: -0.05, half: 0.5 }
