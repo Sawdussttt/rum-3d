@@ -4,6 +4,7 @@ import { lightingStateFromPreset } from '../data/lighting'
 import { paletteById } from '../data/palettes'
 import { presetById, roomPresets } from '../data/presets'
 import { findFreeSpot, FOOTPRINTS, nextId, textureDefaultsFor, createSceneObject, createPartStyle } from '../lib/factory'
+import { innerBounds, validateAndFitPreset, wallDepthOffset, WALL_FIT, DEFAULT_WALL_FIT, floorHalfExtents } from '../lib/roomBounds'
 import type {
   LightingState,
   RoomSnapshot,
@@ -345,20 +346,26 @@ export const useRoomStore = create<RoomStore>()((set, get) => {
       record(`add:${type}`, 0)
       const footprint = FOOTPRINTS[type] ?? 0.4
       let obj: SceneObject
+      const bounds = innerBounds()
       if (def.mount === 'wall') {
-        const wallCount = state.objects.filter((o) => o.mount === 'wall').length
-        const slot: 'back' | 'left' = wallCount % 2 === 0 ? 'back' : 'left'
-        const base = Number((-1.6 + ((wallCount * 0.65) % 3.2)).toFixed(2))
-        obj =
-          slot === 'back'
-            ? createSceneObject(type, { wall: 'back', x: base, z: 0 })
-            : createSceneObject(type, { wall: 'left', z: base, x: 0 })
+        const fit = WALL_FIT[type] ?? DEFAULT_WALL_FIT
+        const slot: 'back' | 'left' = state.objects.filter((o) => o.mount === 'wall' && o.wall === 'back').length <=
+          state.objects.filter((o) => o.mount === 'wall' && o.wall === 'left').length
+          ? 'back'
+          : 'left'
+        const limit = bounds.maxX - fit.half
+        const base = Number((-limit + ((state.objects.length * 0.65) % Math.max(0.6, limit * 2))).toFixed(2))
+        obj = createSceneObject(type, { wall: slot })
+        obj = slot === 'back' ? { ...obj, x: Math.max(-limit, Math.min(limit, base)), z: wallDepthOffset(type) } : { ...obj, z: Math.max(-limit, Math.min(limit, base)), x: wallDepthOffset(type) }
       } else {
+        const half = floorHalfExtents(createSceneObject(type))
         const occupied = state.objects
           .filter((o) => o.mount === 'floor')
           .map((o) => ({ x: o.x, z: o.z, r: (FOOTPRINTS[o.type] ?? 0.4) * o.scale }))
         const spot = findFreeSpot(occupied, footprint)
-        obj = createSceneObject(type, { x: spot.x, z: spot.z })
+        const x = Math.max(bounds.minX + 0.02 + half.x, Math.min(bounds.maxX - 0.02 - half.x, spot.x))
+        const z = Math.max(bounds.minZ + 0.02 + half.z, Math.min(bounds.maxZ - 0.02 - half.z, spot.z))
+        obj = createSceneObject(type, { x, z })
       }
       obj.name = state.objects.some((o) => o.type === type)
         ? `${def.name} ${state.objects.filter((o) => o.type === type).length + 1}`
@@ -428,9 +435,10 @@ export const useRoomStore = create<RoomStore>()((set, get) => {
         // Only the coordinate *along* the wall matters; the other one is the
         // fixed wall offset. Keep the item at the same spot when switching.
         const along = o.wall === 'left' ? o.z : o.x
+        const depth = wallDepthOffset(o.type, o.scale)
         return wall === 'back'
-          ? { ...o, wall: 'back', rotation: 0, x: along, z: -2.42 }
-          : { ...o, wall: 'left', rotation: 90, x: -2.42, z: along }
+          ? { ...o, wall: 'back', rotation: 0, x: along, z: depth }
+          : { ...o, wall: 'left', rotation: 90, x: depth, z: along }
       })
     },
 
@@ -445,10 +453,13 @@ export const useRoomStore = create<RoomStore>()((set, get) => {
       const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
       patchObject(id, (o) => {
         if (o.mount === 'wall') {
+          const depth = wallDepthOffset(o.type, o.scale)
+          const fit = WALL_FIT[o.type] ?? DEFAULT_WALL_FIT
+          const limit = 2.5 - fit.half * o.scale
           if (o.wall === 'left') {
-            return { ...o, x: -2.42, y: clamp(y, 0.3, 2.7), z: clamp(z, -2.05, 2.05) }
+            return { ...o, x: depth, y: clamp(y, 0.3, 2.7), z: clamp(z, -limit, limit) }
           }
-          return { ...o, x: clamp(x, -2.05, 2.05), y: clamp(y, 0.3, 2.7), z: -2.42 }
+          return { ...o, x: clamp(x, -limit, limit), y: clamp(y, 0.3, 2.7), z: depth }
         }
         return { ...o, x: clamp(x, -2.3, 2.3), y: clamp(y, 0, 3), z: clamp(z, -2.3, 2.3) }
       })
@@ -509,8 +520,11 @@ export const useRoomStore = create<RoomStore>()((set, get) => {
       const preset = presetById.get(presetId)
       if (!preset) return
       record(`preset:${presetId}`, 0)
+      // Keep every item inside the room: nothing may sink into a wall or hang
+      // over the platform edge, and wall items are pressed to their wall.
+      const fitted = validateAndFitPreset(clone(preset.snapshot.objects))
       set({
-        objects: clone(preset.snapshot.objects),
+        objects: fitted.objects,
         surfaces: clone(preset.snapshot.surfaces),
         presetId: preset.id,
         selectedId: null,

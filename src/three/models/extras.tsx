@@ -32,50 +32,65 @@ export function RockingChair() {
 }
 
 export function Pouf() {
+  // Rounded "baton" pouf: sits on the floor at y = 0 (no separate base disc),
+  // light vertical segmentation so the fabric reads as soft.
   return (
     <group>
-      <PMesh part="fabric" position={[0, 0.16, 0]}>
-        <sphereGeometry args={[0.22, 20, 14]} />
-      </PMesh>
-      <PMesh part="fabric" position={[0, 0.03, 0]} scale={[1, 0.35, 1]}>
-        <cylinderGeometry args={[0.22, 0.24, 0.08, 20]} />
-      </PMesh>
+      <PRounded
+        part="fabric"
+        args={[0.56, 0.32, 0.56]}
+        radius={0.1}
+        smoothness={5}
+        position={[0, 0.18, 0]}
+      />
     </group>
   )
 }
 
 export function BarStool() {
-  // Four slightly splayed turned legs + a round footrest ring made of wood.
-  const legs = [
-    [-0.15, -0.15],
-    [0.15, -0.15],
-    [-0.15, 0.15],
-    [0.15, 0.15],
-  ]
+  // Round seat at bar height (top ≈ 0.75 m). Four legs are attached directly
+  // under the seat and splay outwards to the floor, so the model is watertight
+  // (no floating parts) and its origin stays on the floor at (0, 0, 0).
+  const seatTop = 0.75
+  const seatThickness = 0.04
+  const seatBottom = seatTop - seatThickness
+  const legTopR = 0.13
+  const legBottomR = 0.2
+  const legRadius = 0.017
+  const lean = Math.atan2(legBottomR - legTopR, seatBottom)
+
+  const leg = (x: number, z: number) => {
+    const angle = Math.atan2(z, x)
+    return (
+      <PMesh
+        key={`${x}:${z}`}
+        part="legs"
+        position={[((legTopR + legBottomR) / 2) * x, seatBottom / 2, ((legTopR + legBottomR) / 2) * z]}
+        rotation={[Math.sin(angle) * lean, 0, -Math.cos(angle) * lean]}
+      >
+        <cylinderGeometry args={[legRadius, legRadius, seatBottom, 12]} />
+      </PMesh>
+    )
+  }
+
   return (
     <group>
-      <PMesh part="seat" position={[0, 0.78, 0]}>
-        <cylinderGeometry args={[0.21, 0.19, 0.07, 24]} />
+      <PMesh part="seat" position={[0, seatBottom + seatThickness / 2, 0]}>
+        <cylinderGeometry args={[0.17, 0.16, seatThickness, 28]} />
       </PMesh>
-      <PMesh part="seat" position={[0, 0.72, 0]} rotation={[HALF_PI, 0, 0]}>
-        <torusGeometry args={[0.19, 0.018, 8, 26]} />
+      {/* rounded rim so the seat edge is not a hard cylinder edge */}
+      <PMesh part="seat" position={[0, seatBottom + 0.012, 0]} rotation={[HALF_PI, 0, 0]}>
+        <torusGeometry args={[0.162, 0.014, 10, 30]} />
       </PMesh>
-      {legs.map(([x, z]) => {
-        const angle = Math.atan2(z, x)
-        const tilt = 0.16
-        return (
-          <PMesh
-            key={`${x}:${z}`}
-            part="legs"
-            position={[x * 1.28, 0.37, z * 1.28]}
-            rotation={[Math.sin(angle) * tilt, 0, -Math.cos(angle) * tilt]}
-          >
-            <cylinderGeometry args={[0.021, 0.028, 0.76, 10]} />
-          </PMesh>
-        )
-      })}
-      <PMesh part="legs" position={[0, 0.16, 0]} rotation={[HALF_PI, 0, 0]}>
-        <torusGeometry args={[0.17, 0.014, 8, 26]} />
+      {[1, -1].map((sign) => (
+        <group key={sign}>
+          {leg(sign, 1)}
+          {leg(sign, -1)}
+        </group>
+      ))}
+      {/* circular footrest */}
+      <PMesh part="legs" position={[0, 0.265, 0]} rotation={[HALF_PI, 0, 0]}>
+        <torusGeometry args={[0.185, 0.012, 8, 30]} />
       </PMesh>
     </group>
   )
@@ -635,19 +650,29 @@ export function Globe() {
 }
 
 export function WallClock() {
+  // Flat case flush with the wall: rim in the wall plane, dial slightly
+  // recessed, hands 5 mm in front of the dial and inside its radius.
+  const rim = 0.24
+  const caseDepth = 0.02
   return (
     <group>
-      <PMesh part="case" rotation={[HALF_PI, 0, 0]}>
-        <torusGeometry args={[0.22, 0.035, 10, 28]} />
+      {/* rim — the only part that touches the wall plane */}
+      <PMesh part="case" position={[0, 0, -caseDepth / 2]} rotation={[HALF_PI, 0, 0]}>
+        <torusGeometry args={[rim, 0.03, 12, 40]} />
       </PMesh>
-      <PMesh part="face" position={[0, 0, 0.01]}>
-        <circleGeometry args={[0.22, 28]} />
+      {/* recessed light dial */}
+      <PMesh part="face" position={[0, 0, 0.008]}>
+        <circleGeometry args={[rim - 0.022, 36]} />
       </PMesh>
-      <PMesh part="hands" position={[0, 0.06, 0.02]}>
-        <boxGeometry args={[0.012, 0.12, 0.008]} />
+      {/* hands, 5 mm off the dial, both inside the dial radius */}
+      <PMesh part="hands" position={[0, 0.045, 0.015]}>
+        <boxGeometry args={[0.012, 0.15, 0.006]} />
       </PMesh>
-      <PMesh part="hands" position={[0.05, 0, 0.02]} rotation={[0, 0, -0.9]}>
-        <boxGeometry args={[0.01, 0.09, 0.008]} />
+      <PMesh part="hands" position={[0.038, -0.008, 0.015]} rotation={[0, 0, -0.85]}>
+        <boxGeometry args={[0.01, 0.11, 0.006]} />
+      </PMesh>
+      <PMesh part="hands" position={[0, 0, 0.016]}>
+        <sphereGeometry args={[0.012, 12, 10]} />
       </PMesh>
     </group>
   )

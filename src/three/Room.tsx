@@ -6,10 +6,7 @@ import { useRoomStore } from '../store/useRoomStore'
 import { useUIStore } from '../store/useUIStore'
 import type { SurfaceId } from '../types'
 import { useCozyMaterial } from './materials/useCozyMaterial'
-
-const ROOM_SIZE = 5
-const WALL_HEIGHT = 3
-const WALL_THICKNESS = 0.14
+import { ROOM_SIZE, WALL_HEIGHT, WALL_THICKNESS } from '../lib/roomBounds'
 
 interface SurfaceMeshProps {
   id: SurfaceId

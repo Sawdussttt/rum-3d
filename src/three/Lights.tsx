@@ -5,6 +5,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { kelvinToColor, lightingById, lightingPresets } from '../data/lighting'
 import { useRoomStore } from '../store/useRoomStore'
 import type { SceneObject } from '../types'
+import { INNER_HALF } from '../lib/roomBounds'
 
 export function useLightingPreset() {
   const presetId = useRoomStore((state) => state.lighting.presetId)
@@ -12,8 +13,10 @@ export function useLightingPreset() {
 }
 
 function anchorOf(object: SceneObject): { x: number; y: number; z: number } {
-  if (object.wall === 'left') return { x: -2.34, y: object.y, z: object.z }
-  return { x: object.x, y: object.y, z: -2.34 }
+  // Anchor on the inner wall face (just inside it) so the sun ray really
+  // crosses the window instead of stopping inside the wall slab.
+  if (object.wall === 'left') return { x: -INNER_HALF + 0.05, y: object.y, z: object.z }
+  return { x: object.x, y: object.y, z: -INNER_HALF + 0.05 }
 }
 
 function FlickeringLight({

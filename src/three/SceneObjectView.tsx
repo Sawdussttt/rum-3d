@@ -7,8 +7,8 @@ import { useRoomStore } from '../store/useRoomStore'
 import { useUIStore } from '../store/useUIStore'
 import { modelRegistry } from './models'
 import { SceneObjectProvider } from './parts'
+import { DEFAULT_WALL_FIT, WALL_FIT, wallDepthOffset } from '../lib/roomBounds'
 
-const WALL_OFFSET = 2.42
 const DEG = Math.PI / 180
 
 /** Live refs to every placed object's root group — used by DragController and TransformControls. */
@@ -82,10 +82,13 @@ export const SceneObjectView = memo(function SceneObjectView({ id }: { id: strin
   if (!object) return null
   const Model = modelRegistry[object.type]
 
+  // Wall items are pressed against their wall: the depth comes from the
+  // model's own back plane so nothing sinks into (or through) the wall slab.
+  const wallDepth = isWall ? wallDepthOffset(object.type, object.scale) : 0
   const position: [number, number, number] = isWall
     ? object.wall === 'left'
-      ? [-WALL_OFFSET, object.y, object.z]
-      : [object.x, object.y, -WALL_OFFSET]
+      ? [wallDepth, object.y, object.z]
+      : [object.x, object.y, wallDepth]
     : [object.x, object.y, object.z]
   const rotationY = isWall ? (object.wall === 'left' ? Math.PI / 2 : 0) : object.rotation * DEG
 
@@ -188,14 +191,17 @@ export function SelectedTransformControls() {
       if (!sceneObj) return
       if (tc.mode === 'translate') {
         if (sceneObj.mount === 'wall') {
+          const depth = wallDepthOffset(sceneObj.type, sceneObj.scale)
+          const half = (WALL_FIT[sceneObj.type] ?? DEFAULT_WALL_FIT).half * sceneObj.scale
+          const limit = 2.5 - half
           if (sceneObj.wall === 'left') {
-            obj.position.x = -WALL_OFFSET
+            obj.position.x = depth
             obj.position.y = clamp(obj.position.y, 0.3, 2.7)
-            obj.position.z = clamp(obj.position.z, -2.05, 2.05)
+            obj.position.z = clamp(obj.position.z, -limit, limit)
           } else {
-            obj.position.x = clamp(obj.position.x, -2.05, 2.05)
+            obj.position.x = clamp(obj.position.x, -limit, limit)
             obj.position.y = clamp(obj.position.y, 0.3, 2.7)
-            obj.position.z = -WALL_OFFSET
+            obj.position.z = depth
           }
         } else {
           obj.position.x = clamp(obj.position.x, -2.3, 2.3)

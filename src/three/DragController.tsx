@@ -3,9 +3,9 @@ import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useRoomStore } from '../store/useRoomStore'
 import { objectRefs } from './SceneObjectView'
+import { DEFAULT_WALL_FIT, WALL_FIT, wallDepthOffset } from '../lib/roomBounds'
 
 export const GRID_SNAP = 0.25
-const WALL_OFFSET = 2.42
 
 const snap = (value: number, step = GRID_SNAP) => Math.round(value / step) * step
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
@@ -33,8 +33,6 @@ export function DragController() {
     if (!dragId || dragSource !== 'body') return
     const element = gl.domElement
     const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0)
-    const backWallPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), WALL_OFFSET)
-    const leftWallPlane = new THREE.Plane(new THREE.Vector3(1, 0, 0), WALL_OFFSET)
     const hit = new THREE.Vector3()
     const ndc = new THREE.Vector2()
     let moved = false
@@ -52,17 +50,29 @@ export function DragController() {
       raycaster.setFromCamera(ndc, camera)
 
       if (object.mount === 'wall') {
-        const plane = object.wall === 'left' ? leftWallPlane : backWallPlane
+        // Drag on a plane that sits one centimetre in front of the wall face,
+        // so the pointer tracks the item instead of the wall slab. The plane
+        // normal must point *into the room*: a Plane is single-sided, so
+        // `ray.intersectPlane` would miss from the camera side otherwise.
+        const depth = wallDepthOffset(object.type, object.scale)
+        const normal =
+          object.wall === 'left' ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1)
+        const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(
+          normal,
+          new THREE.Vector3(object.wall === 'left' ? depth : 0, 0, object.wall === 'left' ? 0 : depth),
+        )
         if (!raycaster.ray.intersectPlane(plane, hit)) return
         if (!moved) {
           state.markDragMoved()
           moved = true
         }
         const y = snap(clamp(hit.y, 0.6, 2.55), 0.1)
+        const fit = WALL_FIT[object.type] ?? DEFAULT_WALL_FIT
+        const limit = 2.5 - fit.half * object.scale
         if (object.wall === 'left') {
-          pending = { x: -WALL_OFFSET, y, z: snap(clamp(hit.z, -2.05, 2.05)) }
+          pending = { x: depth, y, z: snap(clamp(hit.z, -limit, limit)) }
         } else {
-          pending = { x: snap(clamp(hit.x, -2.05, 2.05)), y, z: -WALL_OFFSET }
+          pending = { x: snap(clamp(hit.x, -limit, limit)), y, z: depth }
         }
       } else {
         if (!raycaster.ray.intersectPlane(floorPlane, hit)) return

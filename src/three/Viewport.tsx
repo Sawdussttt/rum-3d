@@ -16,6 +16,7 @@ import { DragController } from './DragController'
 import { RendererSetup, SceneLights, useLightingPreset } from './Lights'
 import { Room } from './Room'
 import { SceneObjects, SelectedTransformControls } from './SceneObjectView'
+import { checkRoomBounds, objectBounds } from '../lib/roomBounds'
 
 function SceneBackground() {
   const preset = useLightingPreset()
@@ -142,6 +143,11 @@ function DebugBridge() {
           contextLost: gl.getContext().isContextLost(),
         }
       },
+      bounds: () => {
+        const objects = useRoomStore.getState().objects
+        return checkRoomBounds(objects)
+      },
+      objectBounds,
     }
     return () => {
       delete (window as unknown as { __rum?: unknown }).__rum

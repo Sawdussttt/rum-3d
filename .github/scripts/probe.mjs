@@ -468,6 +468,7 @@ try {
       } catch (error) {
         gizmo = `err:${String(error)}`
       }
+      const bounds = window.__rum.bounds()
       return {
         id: presetId,
         presetId: state.presetId,
@@ -477,6 +478,10 @@ try {
         selectedId: state.selectedId ?? null,
         selectedPart: state.selectedPart ?? null,
         gizmo,
+        bounds: {
+          violations: bounds.violations,
+          count: bounds.items.length,
+        },
         stats: window.__rum.stats(),
       }
     }, id)
