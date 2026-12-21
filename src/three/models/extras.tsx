@@ -655,8 +655,8 @@ export function WallClock() {
   const rim = 0.24
   return (
     <group>
-      {/* rim — the only part that reaches back towards the wall */}
-      <PMesh part="case" position={[0, 0, 0.01]} rotation={[HALF_PI, 0, 0]}>
+      {/* rim — lies in the wall plane, only its tube reaches back towards it */}
+      <PMesh part="case" position={[0, 0, 0.01]}>
         <torusGeometry args={[rim, 0.03, 12, 40]} />
       </PMesh>
       {/* recessed light dial */}

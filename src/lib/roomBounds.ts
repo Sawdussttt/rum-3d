@@ -154,7 +154,7 @@ export const WALL_FIT: Record<string, WallFit> = {
   'wall-shelf': { back: -0.05, half: 0.6 },
   'kitchen-wall-cabinet': { back: -0.17, half: 1.2 },
   'shoji-screen': { back: -0.045, half: 0.93 },
-  lantern: { back: -0.065, half: 0.19 },
+  lantern: { back: -0.19, half: 0.19 },
   blinds: { back: -0.04, half: 0.78, layer: 1 },
   mirror: { back: -0.041, half: 0.495 },
   radiator: { back: -0.028, half: 0.35 },
@@ -251,8 +251,8 @@ export function checkRoomBounds(objects: SceneObject[]): BoundsReport {
     if (object.mount === 'wall') {
       const fit = WALL_FIT[object.type] ?? DEFAULT_WALL_FIT
       const along = alongWall(object)
-      const min = bounds.minX + fit.half * object.scale
-      const max = bounds.maxX - fit.half * object.scale
+      const min = bounds.minX + fit.half * object.scale + 0.015
+      const max = bounds.maxX - fit.half * object.scale - 0.015
       if (along < min - 1e-6 || along > max + 1e-6) {
         violations.push({
           id: object.id,
@@ -376,8 +376,9 @@ export function validateAndFitPreset(objects: SceneObject[]): FitResult {
       const object = next[index]
       const fit = WALL_FIT[object.type] ?? DEFAULT_WALL_FIT
       const half = fit.half * object.scale
-      let min = bounds.minX + half
-      let max = bounds.maxX - half
+      const margin = 0.015
+      let min = bounds.minX + half + margin
+      let max = bounds.maxX - half - margin
       if (WINDOW_EXCLUDED.has(object.type)) {
         windows.forEach((window) => {
           const strip = windowStrip(window)
@@ -431,8 +432,8 @@ export function validateAndFitPreset(objects: SceneObject[]): FitResult {
           const fit = WALL_FIT[object.type] ?? DEFAULT_WALL_FIT
           const prev = next[sorted[position - 1]]
           const prevFit = WALL_FIT[prev.type] ?? DEFAULT_WALL_FIT
-          const min = bounds.minX + fit.half * object.scale
-          const max = bounds.maxX - fit.half * object.scale
+          const min = bounds.minX + fit.half * object.scale + 0.015
+          const max = bounds.maxX - fit.half * object.scale - 0.015
           const before = alongWall(object)
           // window-aware clamp is applied above; separation only pushes right
           const needed = alongWall(prev) + prevFit.half * prev.scale + fit.half * object.scale

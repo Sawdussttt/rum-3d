@@ -458,7 +458,7 @@ try {
             boxes.push({ id: obj.id, missing: true })
             return
           }
-          const box = new THREE.Box3().setFromObject(group)
+          const box = new THREE.Box3().setFromObject(group, true)
           boxes.push({
             id: obj.id,
             type: obj.type,
