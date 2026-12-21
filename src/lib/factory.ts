@@ -15,6 +15,8 @@ export interface PartOverride {
   bump?: number
   roughness?: number
   metalness?: number
+  artworkId?: string | null
+  photo?: string | null
 }
 
 export function baseTexture(partial: Partial<TextureSettings> = {}): TextureSettings {
@@ -67,6 +69,8 @@ export function createPartStyle(part: ObjectPartDef, override?: PartOverride): S
     roughness: override?.roughness ?? part.roughness,
     metalness: override?.metalness ?? part.metalness,
     texture,
+    ...(override?.artworkId !== undefined ? { artworkId: override.artworkId } : { artworkId: part.defaultArtworkId ?? null }),
+    ...(override?.photo !== undefined ? { photo: override.photo } : {}),
   }
 }
 

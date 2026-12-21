@@ -1,6 +1,8 @@
 import { Viewport } from './three/Viewport'
+import { useAmbientAudio } from './audio/useAmbientAudio'
 import { HelpModal } from './ui/HelpModal'
 import { LeftCatalog } from './ui/LeftCatalog'
+import { MainMenu } from './ui/MainMenu'
 import { RightPanel } from './ui/RightPanel'
 import { Toast } from './ui/Toast'
 import { TopBar } from './ui/TopBar'
@@ -9,9 +11,10 @@ import { useGlobalShortcuts } from './ui/useShortcuts'
 
 export default function App() {
   useGlobalShortcuts()
+  useAmbientAudio()
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="relative flex h-full min-h-0 flex-col">
       <TopBar />
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
         <LeftCatalog />
@@ -23,6 +26,7 @@ export default function App() {
       </div>
       <Toast />
       <HelpModal />
+      <MainMenu />
     </div>
   )
 }

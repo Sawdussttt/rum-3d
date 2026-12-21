@@ -3,6 +3,8 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing'
 import * as THREE from 'three'
 import { useRoomStore } from '../store/useRoomStore'
+import { audioEngine } from '../audio/audioEngine'
+import { useSettingsStore } from '../store/useSettingsStore'
 import { useUIStore } from '../store/useUIStore'
 import { CameraRig } from './CameraRig'
 import { DragController } from './DragController'
@@ -79,12 +81,16 @@ function DebugBridge() {
       gl,
       scene,
       store: useRoomStore,
+      ui: useUIStore,
+      settings: useSettingsStore,
+      audio: audioEngine,
       stats: () => {
         let meshes = 0
         let visibleMeshes = 0
         let hiddenMeshes = 0
         let zeroOpacity = 0
         let noMaterial = 0
+        let artworkMeshes = 0
         const materials = new Set<string>()
         scene.traverse((obj) => {
           const mesh = obj as THREE.Mesh
@@ -102,6 +108,10 @@ function DebugBridge() {
           }
           materials.add(material.type)
           if (material.opacity === 0) zeroOpacity++
+          const cozy = (material as THREE.MeshStandardMaterial).userData?.cozy as
+            | { uArtworkHasTex?: { value: number } }
+            | undefined
+          if ((cozy?.uArtworkHasTex?.value ?? 0) > 0.5) artworkMeshes++
         })
         return {
           meshes,
@@ -109,6 +119,7 @@ function DebugBridge() {
           hiddenMeshes,
           zeroOpacity,
           noMaterial,
+          artworkMeshes,
           materialTypes: [...materials].sort(),
           programs: gl.info.programs?.length ?? 0,
           calls: gl.info.render.calls,

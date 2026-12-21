@@ -297,7 +297,7 @@ export const catalog: CatalogItem[] = [
     mount: 'wall',
     parts: [
       { id: 'frame', label: 'Рама', color: '#a9814a', roughness: 0.4, metalness: 0.6, role: 'metal' },
-      { id: 'canvas', label: 'Холст', color: '#5f7f76', roughness: 0.85, metalness: 0, role: 'accent', defaultTextureId: 'kraft' },
+      { id: 'canvas', label: 'Холст', color: '#5f7f76', roughness: 0.85, metalness: 0, role: 'accent', defaultTextureId: 'kraft', defaultArtworkId: 'forest' },
     ],
   },
   {

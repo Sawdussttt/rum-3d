@@ -62,6 +62,12 @@ export interface RoomStore {
   updateSurfaceTexture: (id: SurfaceId, patch: Partial<TextureSettings>, tag?: string) => void
   applySurfacePreset: (targets: SurfaceId[], color: string, textureId: string) => void
   applyColorToSelection: (hex: string) => void
+  /** swaps the picture on a painting part (built-in design or user photo) */
+  setObjectPartArtwork: (
+    objectId: string,
+    partId: string,
+    artwork: { artworkId?: string | null; photo?: string | null },
+  ) => void
   /** recolours every part of the selected object (palette swatches) */
   applyColorToObject: (hex: string) => void
   applyTextureToSelection: (textureId: string | null) => void
@@ -228,6 +234,18 @@ export const useRoomStore = create<RoomStore>()((set, get) => {
       }
       if (!selectedPart) return
       patchPart(selectedId, selectedPart, (style) => ({ ...style, color: hex }))
+    },
+
+    setObjectPartArtwork: (objectId, partId, artwork) => {
+      const target = get().objects.find((obj) => obj.id === objectId)
+      if (!target) return
+      if (!target.parts[partId]) return
+      record(`artwork:${objectId}:${partId}`, 500)
+      patchPart(objectId, partId, (style) => ({
+        ...style,
+        artworkId: artwork.artworkId ?? null,
+        photo: artwork.photo ?? null,
+      }))
     },
 
     applyColorToObject: (hex) => {

@@ -15,7 +15,8 @@ function createWindow() {
     height: 800,
     minWidth: 1024,
     minHeight: 640,
-    title: 'Rum 3D — Room Builder',
+    title: 'Homi 3D Room Builder',
+    icon: path.join(__dirname, '..', 'build', 'icon-128.png'),
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),

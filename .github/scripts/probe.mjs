@@ -19,6 +19,10 @@ page.on('pageerror', (e) => logs.push(`[pageerror] ${e.message}`))
 await page.goto(URL, { waitUntil: 'networkidle', timeout: 120000 })
 await page.waitForTimeout(10000)
 
+// Close the main menu so the screenshot shows the room.
+await page.evaluate(() => window.__rum?.settings?.getState?.().setMenuOpen?.(false))
+await page.waitForTimeout(800)
+
 const stats = await page.evaluate(() => (window).__rum?.stats?.() ?? null)
 const canvasInfo = await page.evaluate(() => {
   const c = document.querySelector('canvas')
@@ -63,6 +67,91 @@ try {
   recolour = { error: String(error) }
 }
 
+// ————— Artwork: give a painting a built-in picture, confirm it reaches a material —————
+let artwork = null
+try {
+  const prepared = await page.evaluate(() => {
+    const store = window.__rum.store.getState()
+    let obj = store.objects.find((o) => o.type === 'painting')
+    if (!obj) {
+      store.addObject('painting')
+      obj = window.__rum.store.getState().objects.find((o) => o.type === 'painting')
+    }
+    if (!obj) return null
+    window.__rum.store
+      .getState()
+      .setObjectPartArtwork(obj.id, 'canvas', { artworkId: 'cat', photo: null })
+    return { id: obj.id, partStyle: window.__rum.store.getState().objects.find((o) => o.id === obj.id).parts.canvas }
+  })
+  await page.waitForTimeout(1500)
+  const after = await page.evaluate((id) => {
+    let meshes = 0
+    window.__rum.scene.traverse((child) => {
+      const material = child.material
+      const uniforms = material?.userData?.cozy
+      if (uniforms?.uArtworkHasTex?.value > 0.5) meshes++
+    })
+    const obj = window.__rum.store.getState().objects.find((o) => o.id === id)
+    return { artworkMeshes: meshes, storeArtworkId: obj?.parts.canvas?.artworkId ?? null }
+  }, prepared?.id)
+  artwork = { prepared, after }
+} catch (error) {
+  artwork = { error: String(error) }
+}
+
+// ————— Language switch: RU → EN —————
+let language = null
+try {
+  await page.evaluate(() => window.__rum.settings.getState().setLanguage('en'))
+  await page.waitForTimeout(400)
+  language = await page.evaluate(() => ({
+    language: window.__rum.settings.getState().language,
+    documentTitle: document.title,
+    englishSettingsButton: [...document.querySelectorAll('button[title]')].some(
+      (button) => button.title === 'Settings',
+    ),
+    englishSaveButton: [...document.querySelectorAll('button[title]')].some((button) => button.title === 'Save'),
+  }))
+  // back to Russian so the screenshot / default state is unchanged
+  await page.evaluate(() => window.__rum.settings.getState().setLanguage('ru'))
+  await page.waitForTimeout(200)
+} catch (error) {
+  language = { error: String(error) }
+}
+
+// ————— Audio engine: context starts, loops attach —————
+let audio = null
+try {
+  audio = await page.evaluate(() => {
+    const engine = window.__rum.audio
+    const started = engine.ensureRunning()
+    engine.setMusic(true, 0.5)
+    engine.setSceneObjects({ fireplace: true, cauldron: true })
+    return {
+      started,
+      state: engine.ctx?.state ?? null,
+      musicOn: engine.musicOn,
+      hasMusicTimer: engine.musicTimer !== null,
+    }
+  })
+  await page.waitForTimeout(1200)
+  audio = {
+    ...audio,
+    ...(await page.evaluate(() => ({
+      state: window.__rum.audio.ctx?.state ?? null,
+      fireplaceLoop: !!window.__rum.audio.fireplaceNodes,
+      cauldronLoop: !!window.__rum.audio.cauldronNodes,
+      musicBusGain: +window.__rum.audio.musicBus?.gain.value.toFixed(3),
+    }))),
+  }
+  await page.evaluate(() => {
+    window.__rum.audio.setMusic(false)
+    window.__rum.audio.setSceneObjects({ fireplace: false, cauldron: false })
+  })
+} catch (error) {
+  audio = { error: String(error) }
+}
+
 const shot = `/tmp/probe-${Date.now()}.png`
 await page.screenshot({ path: shot })
 
@@ -105,6 +194,18 @@ const report = [
   '=== RECOLOUR ===',
   '```json',
   JSON.stringify(recolour),
+  '```',
+  '=== ARTWORK ===',
+  '```json',
+  JSON.stringify(artwork),
+  '```',
+  '=== LANGUAGE ===',
+  '```json',
+  JSON.stringify(language),
+  '```',
+  '=== AUDIO ===',
+  '```json',
+  JSON.stringify(audio),
   '```',
   '=== PIXELS ===',
   '```json',

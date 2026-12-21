@@ -51,6 +51,10 @@ export interface CozyUniforms {
   uCozyOffset: { value: THREE.Vector2 }
   uCozyBump: { value: number }
   uCozyRough: { value: number }
+  /** Artwork (picture / uploaded photo) shown instead of the plain colour. */
+  uArtworkTex: { value: THREE.Texture }
+  uArtworkHasTex: { value: number }
+  uArtworkMix: { value: number }
 }
 
 export type CozyMaterial = THREE.MeshStandardMaterial & { userData: { cozy: CozyUniforms } }
@@ -70,6 +74,9 @@ uniform float uCozyRot;
 uniform vec2 uCozyOffset;
 uniform float uCozyBump;
 uniform float uCozyRough;
+uniform sampler2D uArtworkTex;
+uniform float uArtworkHasTex;
+uniform float uArtworkMix;
 varying vec3 vCozyWorld;
 varying vec2 vCozyUv;
 
@@ -128,6 +135,29 @@ if (uCozyHasTex > 0.5) {
 }
 `
 
+/**
+ * Artwork mode: replaces the surface with a picture (procedural design or a
+ * user photo). `uArtworkMix` lets the frame colour tint the image slightly.
+ */
+const ARTWORK_CHUNK = /* glsl */ `
+if (uArtworkHasTex > 0.5) {
+  vec2 auv = vCozyUv;
+  auv.x = auv.x * 2.0 - 1.0;
+  auv.y = auv.y * 2.0 - 1.0;
+  // Rounded-rectangle canvas so the picture never bleeds into the frame corners.
+  vec2 halfSize = vec2(0.94, 0.94);
+  vec2 d = abs(auv) - halfSize + vec2(0.05);
+  float outside = length(max(d, vec2(0.0))) - 0.05;
+  vec3 art = texture2D(uArtworkTex, vCozyUv).rgb;
+  vec3 tint = cozyToGamma(diffuseColor.rgb);
+  vec3 tinted = art * mix(vec3(1.0), tint * 1.35, 0.22);
+  diffuseColor.rgb = cozyToLinear(mix(cozyToGamma(diffuseColor.rgb), tinted, clamp(uArtworkMix, 0.0, 1.0)));
+  if (outside > 0.0) {
+    diffuseColor.rgb *= 0.86;
+  }
+}
+`
+
 const BUMP_CHUNK = /* glsl */ `
 if (uCozyHasTex > 0.5 && uCozyBump > 0.0) {
   // Height-field gradient bump mapping (no tangent space needed):
@@ -173,6 +203,9 @@ export function createCozyMaterial(): CozyMaterial {
     uCozyOffset: { value: new THREE.Vector2(0, 0) },
     uCozyBump: { value: 0 },
     uCozyRough: { value: 0 },
+    uArtworkTex: { value: getWhitePixel() },
+    uArtworkHasTex: { value: 0 },
+    uArtworkMix: { value: 0 },
   }
   material.userData.cozy = uniforms
   material.userData.programKey = `cozy-v1-${programKeyCounter++}`
@@ -189,7 +222,7 @@ export function createCozyMaterial(): CozyMaterial {
 
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${FRAG_DECL}`)
-      .replace('#include <color_fragment>', `#include <color_fragment>\n${BLEND_CHUNK}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n${BLEND_CHUNK}\n${ARTWORK_CHUNK}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${ROUGH_CHUNK}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${BUMP_CHUNK}`)
   }
@@ -213,12 +246,32 @@ function setTextureUniforms(uniforms: CozyUniforms, texture: TextureSettings) {
   uniforms.uCozyRough.value = texture.roughness
 }
 
+/**
+ * Show a picture on a part instead of its plain colour. Pass `null` to clear.
+ * The texture should already be sRGB-decoded (see textureCache).
+ */
+export function setArtwork(
+  material: CozyMaterial,
+  texture: THREE.Texture | null,
+  mixValue = 1,
+) {
+  const uniforms = material.userData.cozy
+  uniforms.uArtworkTex.value = texture ?? getWhitePixel()
+  uniforms.uArtworkHasTex.value = texture ? 1 : 0
+  uniforms.uArtworkMix.value = texture ? mixValue : 0
+}
+
 /** Push a full surface style (color + roughness + texture) into a material. */
 export function applySurfaceStyle(material: CozyMaterial, style: SurfaceStyle) {
   material.color.set(style.color)
   material.roughness = style.roughness
   material.metalness = style.metalness
   setTextureUniforms(material.userData.cozy, style.texture)
+}
+
+/** Colour the frame of a picture part without touching its artwork. */
+export function applyFrameColor(material: CozyMaterial, color: string) {
+  material.color.set(color)
 }
 
 /**

@@ -33,6 +33,13 @@ export interface SurfaceStyle {
   roughness: number
   metalness: number
   texture: TextureSettings
+  /**
+   * Picture shown on this part instead of the plain colour (paintings only).
+   * `artworkId` picks one of the built-in designs, `photo` is a downscaled
+   * user image stored as a data URL.
+   */
+  artworkId?: string | null
+  photo?: string | null
 }
 
 export type SurfaceId = 'floor' | 'wallBack' | 'wallLeft'
@@ -113,6 +120,8 @@ export interface ObjectPartDef {
   metalness: number
   role: PaletteRole
   defaultTextureId?: string | null
+  /** built-in picture design shown on this part (paintings) */
+  defaultArtworkId?: string | null
 }
 
 export interface CatalogItem {

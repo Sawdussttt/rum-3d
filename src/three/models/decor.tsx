@@ -261,12 +261,15 @@ export function Painting() {
       <PRounded part="frame" args={[1.0, 0.07, 0.07]} radius={0.01} position={[0, -0.35, 0]} />
       <PRounded part="frame" args={[0.07, 0.77, 0.07]} radius={0.01} position={[-0.47, 0, 0]} />
       <PRounded part="frame" args={[0.07, 0.77, 0.07]} radius={0.01} position={[0.47, 0, 0]} />
+      {/* the picture itself — its texture comes from the part's artwork */}
       <PMesh part="canvas" position={[0, 0, -0.005]}>
         <boxGeometry args={[0.9, 0.67, 0.02]} />
       </PMesh>
-      <PMesh part="frame" position={[0, 0, 0.012]}>
-        <boxGeometry args={[0.84, 0.61, 0.006]} />
-      </PMesh>
+      {/* thin inner mat so the canvas edge never shows a hard cut */}
+      <PRounded part="frame" args={[0.9, 0.045, 0.012]} radius={0.004} position={[0, 0.315, 0.008]} />
+      <PRounded part="frame" args={[0.9, 0.045, 0.012]} radius={0.004} position={[0, -0.315, 0.008]} />
+      <PRounded part="frame" args={[0.045, 0.63, 0.012]} radius={0.004} position={[-0.428, 0, 0.008]} />
+      <PRounded part="frame" args={[0.045, 0.63, 0.012]} radius={0.004} position={[0.428, 0, 0.008]} />
     </group>
   )
 }

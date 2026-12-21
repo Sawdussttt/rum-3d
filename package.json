@@ -1,8 +1,8 @@
 {
-  "name": "cozy-room-builder",
+  "name": "homi-3d-room-builder",
   "private": true,
-  "version": "1.0.0",
-  "description": "Rum 3D — уютный 3D-конструктор комнаты (React + Three.js + Electron)",
+  "version": "1.1.0",
+  "description": "Homi 3D Room Builder — уютный 3D-конструктор комнаты (React + Three.js + Electron)",
   "author": "Sawdussttt",
   "type": "module",
   "main": "electron/main.js",
@@ -39,11 +39,12 @@
     "vite": "^7.1.0"
   },
   "build": {
-    "appId": "com.sawdussttt.rum3d",
-    "productName": "Rum 3D",
+    "appId": "com.sawdussttt.homi3d",
+    "productName": "Homi 3D Room Builder",
     "files": [
       "dist/**/*",
       "electron/**/*",
+      "build/icon-128.png",
       "package.json"
     ],
     "directories": {
@@ -59,11 +60,12 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "artifactName": "${productName}-${version}-${os}-${arch}-setup.${ext}"
+      "artifactName": "Homi-3D-Room-Builder-${version}-win-${arch}-setup.${ext}"
     },
     "portable": {
-      "artifactName": "${productName}-${version}-${os}-${arch}-portable.${ext}"
+      "artifactName": "Homi-3D-Room-Builder-${version}-win-${arch}-portable.${ext}"
     },
-    "artifactName": "${productName}-${version}-${os}-${arch}.${ext}"
+    "artifactName": "Homi-3D-Room-Builder-${version}-win-${arch}.${ext}",
+    "icon": "build/icon.png"
   }
 }

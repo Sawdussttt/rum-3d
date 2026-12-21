@@ -4,11 +4,13 @@ import { textures } from '../../data/textures'
 import { useRoomStore } from '../../store/useRoomStore'
 import { useUIStore } from '../../store/useUIStore'
 import type { SurfaceId } from '../../types'
+import { ArtworkPicker } from '../components/ArtworkPicker'
 import { ColorPicker } from '../components/ColorPicker'
 import { MaterialSwatch, TextureThumb } from '../components/MaterialSwatch'
 import { Section } from '../components/Section'
 import { Slider } from '../components/Slider'
 import { TextureControls } from '../components/TextureControls'
+import { useT } from '../../i18n'
 import { iconForType } from '../icons'
 import {
   surfaceLabels,
@@ -167,6 +169,7 @@ export function InspectorTab() {
   const setRightTab = useUIStore((state) => state.setRightTab)
   const transformMode = useUIStore((state) => state.transformMode)
   const setTransformMode = useUIStore((state) => state.setTransformMode)
+  const t = useT()
 
   if (!object && !surfaceId) return <EmptyInspector />
   if (!style) return <EmptyInspector />
@@ -347,6 +350,12 @@ export function InspectorTab() {
           <p className="mt-2 text-[10px] leading-relaxed text-muted/70">
             R — поворот +90°, Shift+R — −90° (плавная анимация 150 мс). Delete — удалить, Esc — снять выделение.
           </p>
+        </Section>
+      )}
+
+      {object && object.type === 'painting' && (
+        <Section title={t('artwork.title')}>
+          <ArtworkPicker objectId={object.id} />
         </Section>
       )}
 

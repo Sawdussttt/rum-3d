@@ -2,8 +2,10 @@ import { Flower2, Frame, Plus, Sofa, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { catalog, categoryLabels } from '../data/catalog'
 import { useRoomStore } from '../store/useRoomStore'
+import { useSettingsStore } from '../store/useSettingsStore'
 import { useUIStore, type CatalogCategory } from '../store/useUIStore'
 import type { SurfaceId } from '../types'
+import { catalogDescription, catalogName, useT } from '../i18n'
 import { iconForType } from './icons'
 
 const CATEGORIES: { id: CatalogCategory; icon: LucideIcon }[] = [
@@ -71,6 +73,8 @@ export function LeftCatalog() {
   const addObject = useRoomStore((state) => state.addObject)
   const objects = useRoomStore((state) => state.objects)
   const notify = useUIStore((state) => state.notify)
+  const language = useSettingsStore((state) => state.language)
+  const t = useT()
 
   const items = catalog.filter((item) => item.category === category)
 
@@ -82,8 +86,10 @@ export function LeftCatalog() {
     >
       <div className="flex items-center justify-between border-b border-white/[0.055] px-4 py-3.5">
         <div>
-          <h2 className="font-display text-[15px] leading-tight text-cream-50">Каталог</h2>
-          <p className="text-[10px] text-muted">{objects.length} предметов в комнате</p>
+          <h2 className="font-display text-[15px] leading-tight text-cream-50">{t('catalog.title')}</h2>
+          <p className="text-[10px] text-muted">
+            {objects.length} {language === 'en' ? 'items' : 'предметов'}
+          </p>
         </div>
         <button type="button" onClick={() => setLeftOpen(false)} className="icon-btn lg:hidden">
           <X size={14} />
@@ -106,7 +112,15 @@ export function LeftCatalog() {
               }`}
             >
               <Icon size={15} />
-              <span className="text-[9px] font-medium">{categoryLabels[item.id]}</span>
+              <span className="text-[9px] font-medium">
+                {language === 'en'
+                  ? item.id === 'architecture'
+                    ? 'Architecture'
+                    : item.id === 'furniture'
+                      ? 'Furniture'
+                      : 'Decor'
+                  : categoryLabels[item.id]}
+              </span>
             </button>
           )
         })}
@@ -126,14 +140,15 @@ export function LeftCatalog() {
         <div className="grid grid-cols-2 gap-2">
           {items.map((item) => {
             const Icon = iconForType(item.type)
+            const name = catalogName(language, item.type, item.name)
             return (
               <button
                 key={item.type}
                 type="button"
-                title={item.description}
+                title={catalogDescription(language, item.type, item.description)}
                 onClick={() => {
                   addObject(item.type)
-                  notify(`«${item.name}» добавлен в комнату`)
+                  notify(`«${name}» ${language === 'en' ? 'added to the room' : 'добавлен в комнату'}`)
                 }}
                 className="group flex flex-col gap-1.5 rounded-xl border border-white/[0.06] bg-white/[0.02] p-1.5 text-left transition hover:border-ember-400/40 hover:bg-white/[0.05]"
               >
@@ -145,9 +160,11 @@ export function LeftCatalog() {
                   />
                 </span>
                 <span className="flex items-center justify-between gap-1">
-                  <span className="truncate text-[10.5px] leading-tight text-cream-100/85">{item.name}</span>
+                  <span className="truncate text-[10.5px] leading-tight text-cream-100/85">{name}</span>
                   {item.mount === 'wall' && (
-                    <span className="shrink-0 rounded bg-white/[0.06] px-1 py-px text-[8px] text-muted">стена</span>
+                    <span className="shrink-0 rounded bg-white/[0.06] px-1 py-px text-[8px] text-muted">
+                      {language === 'en' ? 'wall' : 'стена'}
+                    </span>
                   )}
                 </span>
               </button>

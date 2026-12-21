@@ -4,6 +4,7 @@ import {
   FolderOpen,
   Grid3x3,
   HelpCircle,
+  Home,
   ImageDown,
   Menu,
   Redo2,
@@ -15,19 +16,33 @@ import {
 import { useEffect, useRef, useState } from 'react'
 import { presetById, roomPresets } from '../data/presets'
 import { serializeRoom, useRoomStore } from '../store/useRoomStore'
+import { useSettingsStore } from '../store/useSettingsStore'
 import { useUIStore } from '../store/useUIStore'
+import { presetName, useT } from '../i18n'
 import { resetCamera } from '../three/CameraRig'
+import { HomiIcon } from './HomiLogo'
+import { SettingsModal } from './SettingsModal'
 
 function downloadFile(content: string, filename: string, type: string) {
-  const blob = new Blob([content], { type })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = filename
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
-  URL.revokeObjectURL(url)
+  try {
+    const blob = new Blob([content], { type })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = filename
+    link.rel = 'noopener'
+    link.style.display = 'none'
+    document.body.appendChild(link)
+    link.click()
+    // Revoking the object URL synchronously aborts the download in
+    // Chromium/Electron, so keep it alive for a moment.
+    window.setTimeout(() => {
+      link.remove()
+      URL.revokeObjectURL(url)
+    }, 1500)
+  } catch (error) {
+    useUIStore.getState().notify(`Не удалось сохранить файл: ${String(error)}`, 'warn')
+  }
 }
 
 function PresetMenu() {
@@ -37,6 +52,8 @@ function PresetMenu() {
   const loadPreset = useRoomStore((state) => state.loadPreset)
   const clearRoom = useRoomStore((state) => state.clearRoom)
   const notify = useUIStore((state) => state.notify)
+  const language = useSettingsStore((state) => state.language)
+  const t = useT()
 
   useEffect(() => {
     if (!open) return
@@ -57,15 +74,19 @@ function PresetMenu() {
   return (
     <div ref={ref} className="relative">
       <button type="button" onClick={() => setOpen((value) => !value)} className="ghost-btn">
-        <span className="hidden text-[10px] uppercase tracking-[0.12em] text-muted sm:inline">Комната</span>
-        <span className="max-w-[120px] truncate text-[11px] text-cream-100">{current?.name ?? 'Своя комната'}</span>
+        <span className="hidden text-[10px] uppercase tracking-[0.12em] text-muted sm:inline">
+          {t('topbar.room')}
+        </span>
+        <span className="max-w-[120px] truncate text-[11px] text-cream-100">
+          {current ? presetName(language, current.id, current.name) : language === 'en' ? 'My room' : 'Своя комната'}
+        </span>
         <ChevronDown size={13} className={`text-muted transition ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {open && (
         <div className="absolute left-0 top-[calc(100%+8px)] z-50 w-[300px] animate-fade-up rounded-2xl border border-white/[0.08] bg-shell-850/98 p-1.5 shadow-panel backdrop-blur-xl">
           <p className="px-2.5 py-1.5 text-[9px] uppercase tracking-[0.16em] text-muted">
-            Готовые комнаты
+            {language === 'en' ? 'Ready-made rooms' : 'Готовые комнаты'}
           </p>
           {roomPresets.map((preset) => (
             <button
@@ -75,7 +96,12 @@ function PresetMenu() {
                 loadPreset(preset.id)
                 resetCamera()
                 setOpen(false)
-                notify(`Загружен шаблон «${preset.name}»`, 'success')
+                notify(
+                  language === 'en'
+                    ? `Template "${presetName(language, preset.id, preset.name)}" loaded`
+                    : `Загружен шаблон «${preset.name}»`,
+                  'success',
+                )
               }}
               className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition hover:bg-white/[0.05]"
             >
@@ -84,7 +110,9 @@ function PresetMenu() {
                 style={{ background: gradientOf(preset.id) }}
               />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[11.5px] text-cream-100">{preset.name}</span>
+                <span className="block truncate text-[11.5px] text-cream-100">
+                  {presetName(language, preset.id, preset.name)}
+                </span>
                 <span className="block truncate text-[9.5px] text-muted">{preset.subtitle}</span>
               </span>
               {presetId === preset.id && <Check size={13} className="shrink-0 text-ember-300" />}
@@ -96,11 +124,11 @@ function PresetMenu() {
             onClick={() => {
               clearRoom()
               setOpen(false)
-              notify('Комната очищена')
+              notify(language === 'en' ? 'Room cleared' : 'Комната очищена')
             }}
             className="w-full rounded-lg px-2.5 py-2 text-left text-[11px] text-muted transition hover:bg-white/[0.05] hover:text-cream-100"
           >
-            Очистить комнату
+            {t('topbar.clearRoom')}
           </button>
         </div>
       )}
@@ -122,21 +150,26 @@ export function TopBar() {
   const setRightOpen = useUIStore((state) => state.setRightOpen)
   const notify = useUIStore((state) => state.notify)
   const fileRef = useRef<HTMLInputElement>(null)
+  const t = useT()
+  const language = useSettingsStore((state) => state.language)
+  const setMenuOpen = useSettingsStore((state) => state.setMenuOpen)
+  const [settingsOpen, setSettingsOpen] = useState(false)
 
   const saveProject = () => {
     const payload = serializeRoom(useRoomStore.getState())
-    downloadFile(JSON.stringify(payload, null, 2), 'cozy-room.json', 'application/json')
-    notify('Проект сохранён в JSON', 'success')
+    downloadFile(JSON.stringify(payload, null, 2), 'homi-room.json', 'application/json')
+    notify(language === 'en' ? 'Project saved as JSON' : 'Проект сохранён в JSON', 'success')
   }
 
   const handleFile = async (file: File) => {
     try {
       const text = await file.text()
       const data = JSON.parse(text)
-      if (importSnapshot(data)) notify('Проект загружен', 'success')
-      else notify('Файл не похож на проект комнаты', 'warn')
+      if (importSnapshot(data))
+        notify(language === 'en' ? 'Project loaded' : 'Проект загружен', 'success')
+      else notify(language === 'en' ? 'This does not look like a room project' : 'Файл не похож на проект комнаты', 'warn')
     } catch {
-      notify('Не удалось прочитать JSON', 'warn')
+      notify(language === 'en' ? 'Could not read the JSON file' : 'Не удалось прочитать JSON', 'warn')
     }
   }
 
@@ -152,12 +185,9 @@ export function TopBar() {
       </button>
 
       <div className="flex items-center gap-2.5">
-        <span className="relative grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-ember-300/30 via-ember-500/15 to-transparent ring-1 ring-ember-300/25">
-          <span className="absolute h-2.5 w-2.5 rounded-full bg-ember-300 shadow-[0_0_16px_4px_rgba(229,171,110,0.45)]" />
-          <span className="absolute bottom-1.5 h-3 w-4 rounded-t-[3px] border-x border-t border-ember-300/40" />
-        </span>
+        <HomiIcon size={32} className="shrink-0 drop-shadow-[0_4px_12px_rgba(126,31,43,0.4)]" />
         <span className="leading-tight">
-          <span className="block font-display text-[15px] tracking-wide text-cream-50">Cozy Room</span>
+          <span className="block font-display text-[15px] tracking-wide text-cream-50">Homi</span>
           <span className="block text-[9px] uppercase tracking-[0.18em] text-muted">3D room builder</span>
         </span>
       </div>
@@ -167,25 +197,25 @@ export function TopBar() {
       <PresetMenu />
 
       <div className="ml-1 flex items-center gap-1">
-        <button type="button" className="icon-btn" title="Отменить (Ctrl+Z)" onClick={undo} disabled={!canUndo}>
+        <button type="button" className="icon-btn" title={t('topbar.undo')} onClick={undo} disabled={!canUndo}>
           <Undo2 size={14} />
         </button>
         <button
           type="button"
           className="icon-btn"
-          title="Повторить (Ctrl+Shift+Z)"
+          title={t('topbar.redo')}
           onClick={redo}
           disabled={!canRedo}
         >
           <Redo2 size={14} />
         </button>
-        <button type="button" className="icon-btn" title="Сбросить камеру" onClick={resetCamera}>
+        <button type="button" className="icon-btn" title={t('topbar.camera')} onClick={resetCamera}>
           <RotateCcw size={14} />
         </button>
         <button
           type="button"
           className={`icon-btn ${gridVisible ? 'border-ember-400/50 text-ember-300' : ''}`}
-          title="Сетка пола (G)"
+          title={t('topbar.grid')}
           onClick={toggleGrid}
         >
           <Grid3x3 size={14} />
@@ -193,22 +223,38 @@ export function TopBar() {
       </div>
 
       <div className="ml-auto flex items-center gap-1.5">
-        <button type="button" className="ghost-btn hidden md:inline-flex" onClick={() => fileRef.current?.click()}>
-          <FolderOpen size={14} />
-          <span className="hidden xl:inline">Открыть</span>
-        </button>
-        <button type="button" className="ghost-btn hidden md:inline-flex" onClick={saveProject}>
-          <Save size={14} />
-          <span className="hidden xl:inline">Сохранить</span>
-        </button>
-        <button type="button" className="primary-btn" onClick={requestScreenshot} title="Скачать PNG сцены">
-          <ImageDown size={14} />
-          <span className="hidden sm:inline">Скачать PNG</span>
+        <button
+          type="button"
+          className="icon-btn"
+          title={t('menu.moyHomi')}
+          onClick={() => setMenuOpen(true)}
+        >
+          <Home size={15} />
         </button>
         <button
           type="button"
           className="icon-btn"
-          title="Справка"
+          title={t('menu.settings')}
+          onClick={() => setSettingsOpen(true)}
+        >
+          <SlidersHorizontal size={15} />
+        </button>
+        <button type="button" className="ghost-btn hidden md:inline-flex" onClick={() => fileRef.current?.click()}>
+          <FolderOpen size={14} />
+          <span className="hidden xl:inline">{t('topbar.open')}</span>
+        </button>
+        <button type="button" className="ghost-btn hidden md:inline-flex" onClick={saveProject}>
+          <Save size={14} />
+          <span className="hidden xl:inline">{t('topbar.save')}</span>
+        </button>
+        <button type="button" className="primary-btn" onClick={requestScreenshot} title={t('topbar.png')}>
+          <ImageDown size={14} />
+          <span className="hidden sm:inline">{t('topbar.png')}</span>
+        </button>
+        <button
+          type="button"
+          className="icon-btn"
+          title={t('topbar.help')}
           onClick={() => setHelpOpen(true)}
         >
           <HelpCircle size={15} />
@@ -234,6 +280,8 @@ export function TopBar() {
           event.target.value = ''
         }}
       />
+
+      {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
     </header>
   )
 }
