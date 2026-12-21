@@ -526,7 +526,7 @@ export const roomPresets: RoomPreset[] = [
         createSceneObject('globe', {
           id: 'det-globe',
           x: -2.18,
-          y: 0.94,
+          y: 1.02,
           z: -1.9,
           scale: 0.95,
           parts: { sphere: { color: '#7FA3A8' }, stand: { color: '#4A2E1E', textureId: 'walnut' }, ring: { color: '#B08A4A' } },
