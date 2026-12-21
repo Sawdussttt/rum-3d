@@ -444,7 +444,7 @@ try {
     await page.evaluate((presetId) => window.__rum.store.getState().loadPreset(presetId), id)
     await page.waitForTimeout(1200)
     // Screenshot the room so the report can judge exposure and composition.
-    const shot = `/tmp/preset-${presetId}.png`
+    const shot = `/tmp/preset-${id}.png`
     await page.screenshot({ path: shot })
     const entry = await page.evaluate((presetId) => {
       const state = window.__rum.store.getState()
@@ -452,7 +452,6 @@ try {
         const def = obj.type
         return typeof def === 'string'
       })
-      // A fresh preset must show no selection and no transform gizmo.
       // A fresh preset must show no selection and no visible transform gizmo.
       let gizmo = null
       try {
