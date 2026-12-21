@@ -154,12 +154,12 @@ export const WALL_FIT: Record<string, WallFit> = {
   'wall-shelf': { back: -0.05, half: 0.6 },
   'kitchen-wall-cabinet': { back: -0.17, half: 1.2 },
   'shoji-screen': { back: -0.025, half: 0.93 },
-  lantern: { back: -0.095, half: 0.19 },
+  lantern: { back: -0.055, half: 0.19 },
   blinds: { back: -0.04, half: 0.78, layer: 1 },
   mirror: { back: -0.041, half: 0.495 },
   radiator: { back: -0.028, half: 0.35 },
-  'wall-clock': { back: -0.032, half: 0.252 },
-  'range-hood': { back: 0, half: 0.297 },
+  'wall-clock': { back: -0.02, half: 0.252 },  // torus rim (r 0.24 + tube 0.03) centred 0.01 in front
+  'range-hood': { back: -0.3, half: 0.297 },  // 4-sided cone rotated 45°: half-diagonal 0.42*sqrt(2)/2
 }
 
 export const DEFAULT_WALL_FIT: WallFit = { back: -0.05, half: 0.5 }
@@ -171,6 +171,14 @@ export const DEFAULT_WALL_FIT: WallFit = { back: -0.05, half: 0.5 }
 export function wallDepthOffset(type: string, scale = 1): number {
   const fit = WALL_FIT[type] ?? DEFAULT_WALL_FIT
   return -INNER_HALF + WALL_GAP - fit.back * scale
+}
+
+/**
+ * Local-space back plane of a model, so the caller can tell how far the item
+ * really reaches behind its origin (torus/box extents included).
+ */
+export function wallBack(type: string): number {
+  return (WALL_FIT[type] ?? DEFAULT_WALL_FIT).back
 }
 
 /** Coordinate along the wall (x for the back wall, z for the left wall). */

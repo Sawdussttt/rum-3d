@@ -653,11 +653,10 @@ export function WallClock() {
   // Flat case flush with the wall: rim in the wall plane, dial slightly
   // recessed, hands 5 mm in front of the dial and inside its radius.
   const rim = 0.24
-  const caseDepth = 0.02
   return (
     <group>
-      {/* rim — the only part that touches the wall plane */}
-      <PMesh part="case" position={[0, 0, -caseDepth / 2]} rotation={[HALF_PI, 0, 0]}>
+      {/* rim — the only part that reaches back towards the wall */}
+      <PMesh part="case" position={[0, 0, 0.01]} rotation={[HALF_PI, 0, 0]}>
         <torusGeometry args={[rim, 0.03, 12, 40]} />
       </PMesh>
       {/* recessed light dial */}
@@ -1287,8 +1286,8 @@ export function Lantern() {
   return (
     <group>
       {/* wall bracket + hook */}
-      <PMesh part="frame" position={[0, 0.14, -0.09]} rotation={[HALF_PI, 0, 0]}>
-        <cylinderGeometry args={[0.014, 0.014, 0.2, 8]} />
+      <PMesh part="frame" position={[0, 0.14, -0.05]} rotation={[HALF_PI, 0, 0]}>
+        <cylinderGeometry args={[0.014, 0.014, 0.1, 8]} />
       </PMesh>
       <PMesh part="frame" position={[0, 0.05, 0.02]}>
         <cylinderGeometry args={[0.01, 0.01, 0.16, 8]} />
