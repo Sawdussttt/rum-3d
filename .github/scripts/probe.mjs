@@ -145,27 +145,30 @@ try {
 let catalogUi = null
 try {
   const meta = await page.evaluate(() => window.__rum.meta())
-  const before = await page.evaluate(() => document.querySelectorAll('aside .grid button').length)
+  const count = () => document.querySelectorAll('aside .grid.grid-cols-2 > button').length
+  const titles = () =>
+    [...document.querySelectorAll('aside .grid.grid-cols-2 > button')].map((b) => b.textContent.trim())
+  const before = await page.evaluate(count)
   await page.evaluate(() => window.__rum.ui.getState().setZone('kitchen'))
   await page.waitForTimeout(250)
   const afterZone = await page.evaluate(() => ({
     zone: window.__rum.ui.getState().zone,
     subcategory: window.__rum.ui.getState().subcategory,
-    cards: document.querySelectorAll('aside .grid button').length,
+    cards: document.querySelectorAll('aside .grid.grid-cols-2 > button').length,
   }))
   await page.evaluate(() => window.__rum.ui.getState().setSubcategory('appliances'))
   await page.waitForTimeout(250)
   const afterCategory = await page.evaluate(() => ({
     subcategory: window.__rum.ui.getState().subcategory,
-    cards: document.querySelectorAll('aside .grid button').length,
-    titles: [...document.querySelectorAll('aside .grid button')].slice(0, 8).map((b) => b.textContent.trim()),
+    cards: document.querySelectorAll('aside .grid.grid-cols-2 > button').length,
+    titles: [...document.querySelectorAll('aside .grid.grid-cols-2 > button')].slice(0, 8).map((b) => b.textContent.trim()),
   }))
   await page.evaluate(() => window.__rum.ui.getState().setSearch('чайник'))
   await page.waitForTimeout(250)
   const afterSearch = await page.evaluate(() => ({
     search: window.__rum.ui.getState().search,
-    cards: document.querySelectorAll('aside .grid button').length,
-    titles: [...document.querySelectorAll('aside .grid button')].map((b) => b.textContent.trim()),
+    cards: document.querySelectorAll('aside .grid.grid-cols-2 > button').length,
+    titles: [...document.querySelectorAll('aside .grid.grid-cols-2 > button')].map((b) => b.textContent.trim()),
   }))
   await page.evaluate(() => {
     window.__rum.ui.getState().setSearch('')

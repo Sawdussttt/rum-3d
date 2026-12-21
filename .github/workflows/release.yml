@@ -95,5 +95,5 @@ jobs:
               owner: context.repo.owner,
               repo: context.repo.repo,
               title: `CI render probe ${new Date().toISOString()}`,
-              body: '```\n' + body.slice(-7000) + '\n```',
+              body: '```\n' + body.slice(-16000) + '\n```',
             });

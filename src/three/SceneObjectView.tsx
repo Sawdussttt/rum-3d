@@ -235,12 +235,16 @@ export function SelectedTransformControls() {
     }
   }, [target, controls])
 
-  if (!target) return null
+  // `target` is resolved asynchronously from `objectRefs`, so it can outlive
+  // the selection by one render (preset load / delete clears `selectedId`).
+  // Gating on `selectedId` keeps a detached group out of TransformControls.
+  const attached = selectedId && !selectedId.startsWith('surface:') ? target : null
+  if (!attached) return null
 
   return (
     <TransformControls
       ref={controlsRef}
-      object={target}
+      object={attached}
       mode={mode}
       showX={mode === 'translate'}
       showY
