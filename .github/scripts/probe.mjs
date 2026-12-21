@@ -98,6 +98,39 @@ try {
   recolour = { error: String(error) }
 }
 
+// ————— Fit: a wall cabinet dropped onto a window wall must be pushed clear —————
+let fitProbe = null
+try {
+  fitProbe = await page.evaluate(() => {
+    const { store, fit } = window.__rum
+    store.getState().loadPreset('nordic-kitchen')
+    const objects = store.getState().objects.map((o) => ({ ...o }))
+    const cabinet = objects.find((o) => o.type === 'kitchen-wall-cabinet')
+    const window = objects.find((o) => o.type === 'window-classic')
+    if (!cabinet || !window) return { error: 'missing objects' }
+    // drop the cabinet on the window's wall, right on top of the window
+    const moved = objects.map((o) =>
+      o.id === cabinet.id
+        ? { ...o, wall: window.wall, x: window.wall === 'left' ? o.x : window.x, z: window.wall === 'left' ? window.z : o.z }
+        : o,
+    )
+    const result = fit(moved)
+    const placed = result.objects.find((o) => o.id === cabinet.id)
+    const strip = { min: window.x - 0.82, max: window.x + 0.82 }
+    const along = placed.wall === 'left' ? placed.z : placed.x
+    const cabinetHalf = 1.2
+    const coversWindow = along - cabinetHalf < strip.max && strip.min < along + cabinetHalf
+    return {
+      changed: result.changed.length,
+      along: +along.toFixed(3),
+      coversWindow,
+      violations: result.violations.length,
+    }
+  })
+} catch (error) {
+  fitProbe = { error: String(error) }
+}
+
 // ————— Artwork: give a painting a built-in picture, confirm it reaches a material —————
 let artwork = null
 try {
@@ -489,6 +522,15 @@ try {
             if (box.max.z > 2.48) problems.push(`${box.id} (${box.type}) too close to front edge: z=${box.max.z}`)
           }
         })
+        // wall items: back plane must sit just in front of the inner wall face
+        const gaps = boxes
+          .filter((b) => b.mount === 'wall' && !b.missing)
+          .map((b) => {
+            const depth = b.rotationY > 1.4 || b.rotationY < -1.4 ? b.min.x : b.min.z
+            return { id: b.id, type: b.type, gap: +(-2.5 - depth).toFixed(4) }
+          })
+        const gapProblems = gaps.filter((g) => g.gap < 0.002 || g.gap > 0.03)
+        gapProblems.forEach((g) => problems.push(`${g.id} (${g.type}) wall gap ${g.gap}`))
         // wall items on the same wall must not overlap (blinds may sit in front
         // of a window, so window/blinds pairs are ignored)
         const wallItems = boxes.filter((b) => b.mount === 'wall' && !b.missing)
@@ -510,7 +552,7 @@ try {
             if (overlap) problems.push(`${a.id} (${a.type}) overlaps ${b.id} (${b.type})`)
           }
         }
-        return { count: boxes.length, problems, offenders: boxes.filter((b) => problems.some((p) => p.startsWith(b.id + ' '))) }
+        return { count: boxes.length, problems, gaps, offenders: boxes.filter((b) => problems.some((p) => p.startsWith(b.id + ' '))) }
       })
       probeGeometry = geometryResult
     } catch (error) {
@@ -684,6 +726,10 @@ const report = [
   '=== PHOTO ===',
   '```json',
   JSON.stringify(photo),
+  '```',
+  '=== FIT ===',
+  '```json',
+  JSON.stringify(fitProbe),
   '```',
   '=== PRESETS ===',
   '```json',

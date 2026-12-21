@@ -16,7 +16,8 @@ import { DragController } from './DragController'
 import { RendererSetup, SceneLights, useLightingPreset } from './Lights'
 import { Room } from './Room'
 import { SceneObjects, SelectedTransformControls } from './SceneObjectView'
-import { checkRoomBounds, objectBounds } from '../lib/roomBounds'
+import { checkRoomBounds, objectBounds, validateAndFitPreset } from '../lib/roomBounds'
+import type { SceneObject } from '../types'
 
 function SceneBackground() {
   const preset = useLightingPreset()
@@ -144,6 +145,10 @@ function DebugBridge() {
         }
       },
       THREE,
+      fit: (objects: SceneObject[]) => {
+        const result = validateAndFitPreset(objects)
+        return { changed: result.changed, violations: result.report.violations }
+      },
       bounds: () => {
         const objects = useRoomStore.getState().objects
         return checkRoomBounds(objects)
