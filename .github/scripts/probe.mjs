@@ -152,6 +152,67 @@ try {
   audio = { error: String(error) }
 }
 
+// ————— Save button: the JSON download must actually start —————
+let save = null
+try {
+  const downloadPromise = page.waitForEvent('download', { timeout: 8000 }).catch(() => null)
+  await page.getByRole('button', { name: 'Сохранить' }).click()
+  const download = await downloadPromise
+  if (!download) {
+    save = { error: 'no download event' }
+  } else {
+    const filePath = await download.path()
+    const text = fs.readFileSync(filePath, 'utf8')
+    const parsed = JSON.parse(text)
+    save = {
+      filename: download.suggestedFilename(),
+      bytes: text.length,
+      objects: Array.isArray(parsed.objects) ? parsed.objects.length : null,
+      hasSurfaces: !!parsed.surfaces?.floor,
+    }
+  }
+} catch (error) {
+  save = { error: String(error) }
+}
+
+// ————— Photo upload: downscale to ≤480 px and keep it in the part style —————
+let photo = null
+try {
+  // select the painting so the inspector shows the artwork picker
+  await page.evaluate(() => {
+    const state = window.__rum.store.getState()
+    const painting = state.objects.find((o) => o.type === 'painting')
+    if (painting) state.selectObject(painting.id)
+  })
+  await page.waitForTimeout(500)
+  // 900×600 solid image → must come back ≤ 480 px on the long edge
+  const png = new PNG({ width: 900, height: 600 })
+  for (let i = 0; i < png.data.length; i += 4) {
+    png.data[i] = 120
+    png.data[i + 1] = 80
+    png.data[i + 2] = 60
+    png.data[i + 3] = 255
+  }
+  const buffer = PNG.sync.write(png)
+  const input = page.locator('input[type="file"][accept="image/*"]')
+  await input.setInputFiles({ name: 'probe-photo.png', mimeType: 'image/png', buffer })
+  await page.waitForTimeout(2500)
+  photo = await page.evaluate(async () => {
+    const painting = window.__rum.store.getState().objects.find((o) => o.type === 'painting')
+    const dataUrl = painting?.parts.canvas?.photo ?? null
+    if (!dataUrl) return { photo: null }
+    const size = await new Promise((resolve) => {
+      const image = new Image()
+      image.onload = () => resolve({ width: image.naturalWidth, height: image.naturalHeight })
+      image.onerror = () => resolve(null)
+      image.src = dataUrl
+    })
+    return { photoBytes: dataUrl.length, size }
+  })
+} catch (error) {
+  photo = { error: String(error) }
+}
+
 const shot = `/tmp/probe-${Date.now()}.png`
 await page.screenshot({ path: shot })
 
@@ -206,6 +267,14 @@ const report = [
   '=== AUDIO ===',
   '```json',
   JSON.stringify(audio),
+  '```',
+  '=== SAVE ===',
+  '```json',
+  JSON.stringify(save),
+  '```',
+  '=== PHOTO ===',
+  '```json',
+  JSON.stringify(photo),
   '```',
   '=== PIXELS ===',
   '```json',
