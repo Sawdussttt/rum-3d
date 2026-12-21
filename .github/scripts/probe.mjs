@@ -463,6 +463,9 @@ try {
             id: obj.id,
             type: obj.type,
             mount: obj.mount,
+            position: { x: +group.position.x.toFixed(3), y: +group.position.y.toFixed(3), z: +group.position.z.toFixed(3) },
+            rotationY: +group.rotation.y.toFixed(3),
+            scale: +group.scale.x.toFixed(3),
             min: { x: +box.min.x.toFixed(3), y: +box.min.y.toFixed(3), z: +box.min.z.toFixed(3) },
             max: { x: +box.max.x.toFixed(3), y: +box.max.y.toFixed(3), z: +box.max.z.toFixed(3) },
           })
