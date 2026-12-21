@@ -98,6 +98,9 @@ const WALL_DEFAULTS: Record<string, { y: number; wall: 'back' | 'left' }> = {
   door: { y: 1.1, wall: 'back' },
   painting: { y: 1.8, wall: 'back' },
   'wall-shelf': { y: 1.95, wall: 'back' },
+  'kitchen-wall-cabinet': { y: 1.55, wall: 'back' },
+  'shoji-screen': { y: 1.02, wall: 'back' },
+  lantern: { y: 1.98, wall: 'back' },
 }
 
 export interface CreateObjectOptions {
@@ -223,6 +226,16 @@ export const FOOTPRINTS: Record<string, number> = {
   dumbbells: 0.3,
   slippers: 0.2,
   'book-single': 0.15,
+  'kitchen-counter': 1.2,
+  'kitchen-wall-cabinet': 0.9,
+  'desk-lamp': 0.14,
+  'wood-armchair': 0.5,
+  'shoji-screen': 0.9,
+  lantern: 0.2,
+  plate: 0.12,
+  'tea-set': 0.2,
+  'fruit-bowl': 0.16,
+  'towel-shelf': 0.4,
 }
 
 export function findFreeSpot(occupied: { x: number; z: number; r: number }[], radius: number): { x: number; z: number } {

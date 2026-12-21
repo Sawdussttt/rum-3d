@@ -36,6 +36,9 @@ export type TextureKind =
   | 'damask'
   | 'wicker'
   | 'terrazzo'
+  | 'tatami'
+  | 'rugOriental'
+  | 'shoji'
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v)
 
@@ -638,6 +641,64 @@ function wickerTexture(size: number, seed: number): HTMLCanvasElement {
   })
 }
 
+/**
+ * Tatami (igusa) — a dense, even rush weave. The pattern is a fine horizontal
+ * rib with a very slight per-row tone shift; the overall tone stays near 0.5 so
+ * the paint colour survives. Two subtle mat seams run along the edges of the
+ * tile, which reads as the cloth border between tatami mats.
+ */
+function tatamiTexture(size: number, seed: number): HTMLCanvasElement {
+  return painterCanvas(size, (u, v) => {
+    const rows = 46
+    const fy = v * rows
+    const ly = fy - Math.floor(fy)
+    const rowTone = hash2(Math.floor(fy), 3, seed) * 0.035 - 0.017
+    // rounded rush fibre profile
+    const profile = Math.sqrt(Math.max(0, 1 - Math.pow((ly - 0.5) * 2, 2)))
+    const fibre = (fbm(u * 6, v * 6, 3, seed + 11, 2) - 0.5) * 0.035
+    // thin dark border near the mat edges (u ≈ 0 / 0.5 / 1)
+    const edge = Math.min(u, 1 - u, Math.abs(u - 0.5))
+    const seam = edge < 0.012 ? -0.16 : edge < 0.03 ? -0.05 : 0
+    return 0.5 + profile * 0.075 + rowTone + fibre + seam
+  })
+}
+
+/**
+ * Vintage oriental rug: a border frame, an inner guard stripe and a soft
+ * medallion lattice. Everything is low-contrast so the base colour (burgundy)
+ * stays dominant and only the ornament reads.
+ */
+function rugOrientalTexture(size: number, seed: number): HTMLCanvasElement {
+  const canvas = painterCanvas(size, (u, v) => {
+    const edge = Math.min(u, 1 - u, v, 1 - v)
+    const field = 0.5 + (fbm(u * 5, v * 5, 4, seed, 3) - 0.5) * 0.05
+    // medallion / lattice motif in the field
+    const gu = Math.abs(u - 0.5) * 2
+    const gv = Math.abs(v - 0.5) * 2
+    const diamond = Math.abs(gu + gv - 0.62) < 0.05 || Math.abs(gu - gv) < 0.045
+    const motif = diamond && gu < 0.72 && gv < 0.72 ? 0.1 : 0
+    // outer border band
+    const border = edge < 0.055 ? 0.14 : 0
+    // guard stripe just inside the border
+    const guard = edge > 0.062 && edge < 0.085 ? -0.12 : 0
+    return field + motif + border + guard
+  })
+  return canvas
+}
+
+/**
+ * Shoji paper — a faint fibrous wash with a barely visible horizontal laid
+ * pattern. Kept almost neutral (very low contrast) so the panel glows softly
+ * instead of reading as dirty gray.
+ */
+function shojiTexture(size: number, seed: number): HTMLCanvasElement {
+  return painterCanvas(size, (u, v) => {
+    const fibre = (fbm(u * 3, v * 9, 3, seed + 3, 2) - 0.5) * 0.045
+    const cloud = (fbm(u * 2, v * 2, 2, seed + 17, 2) - 0.5) * 0.03
+    return 0.53 + fibre + cloud
+  })
+}
+
 export type TextureGenerator = (size: number, seed: number) => HTMLCanvasElement
 
 export const textureGenerators: Record<TextureKind, TextureGenerator> = {
@@ -661,4 +722,7 @@ export const textureGenerators: Record<TextureKind, TextureGenerator> = {
   damask: (size, seed) => damaskTexture(size, seed),
   wicker: (size, seed) => wickerTexture(size, seed),
   terrazzo: (size, seed) => terrazzoTexture(size, seed),
+  tatami: (size, seed) => tatamiTexture(size, seed),
+  rugOriental: (size, seed) => rugOrientalTexture(size, seed),
+  shoji: (size, seed) => shojiTexture(size, seed),
 }

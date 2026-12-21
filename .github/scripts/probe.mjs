@@ -449,16 +449,35 @@ try {
         const def = obj.type
         return typeof def === 'string'
       })
-      return {
-        id: presetId,
-        presetId: state.presetId,
-        objects: state.objects.length,
-        types: Array.from(new Set(state.objects.map((o) => o.type))),
-        ok: found,
-        stats: window.__rum.stats(),
-      }
+      // Screenshot the room so the report can judge exposure and composition.
+      const shot = `/tmp/preset-${presetId}.png`
+      return { shot, state: { id: presetId, presetId: state.presetId, objects: state.objects.length, types: Array.from(new Set(state.objects.map((o) => o.type))), ok: found }, stats: window.__rum.stats() }
     }, id)
-    results.push(entry)
+    await page.screenshot({ path: entry.shot })
+    const shot = entry.shot
+    delete entry.shot
+    // Per-preset exposure: average luma + share of blown-out pixels.
+    let exposure = null
+    try {
+      const png = PNG.sync.read(fs.readFileSync(shot))
+      const { width, height, data } = png
+      const x0 = Math.floor(width * 0.25), x1 = Math.floor(width * 0.72)
+      const y0 = Math.floor(height * 0.08), y1 = Math.floor(height * 0.95)
+      let sum = 0, n = 0, blown = 0
+      for (let y = y0; y < y1; y++) {
+        for (let x = x0; x < x1; x++) {
+          const i = (y * width + x) * 4
+          const luma = 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]
+          sum += luma
+          n++
+          if (luma > 248) blown++
+        }
+      }
+      exposure = { avgLuma: +(sum / Math.max(1, n)).toFixed(2), blownPct: +((100 * blown) / Math.max(1, n)).toFixed(2) }
+    } catch (error) {
+      exposure = { error: String(error) }
+    }
+    results.push({ ...entry.state, stats: entry.stats, exposure })
   }
   // palette apply must repaint, not rebuild the scene
   await page.evaluate(() => window.__rum.store.getState().loadPreset('detective'))

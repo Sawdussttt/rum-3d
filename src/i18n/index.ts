@@ -160,6 +160,16 @@ export const catalogNamesEn: Record<string, string> = {
   cauldron: 'Cauldron',
   skull: 'Skull',
   crystals: 'Crystals',
+  'kitchen-counter': 'Base cabinet',
+  'kitchen-wall-cabinet': 'Wall cabinet',
+  'desk-lamp': 'Desk lamp',
+  'wood-armchair': 'Wooden armchair',
+  'shoji-screen': 'Shoji screen',
+  lantern: 'Paper lantern',
+  plate: 'Plate',
+  'tea-set': 'Tea set',
+  'fruit-bowl': 'Fruit bowl',
+  'towel-shelf': 'Towel shelf',
 }
 
 export const catalogDescriptionsEn: Record<string, string> = {
@@ -191,6 +201,16 @@ export const catalogDescriptionsEn: Record<string, string> = {
   cauldron: 'Cauldron with a potion and a magical glow',
   skull: 'Horned skull — an alchemical attribute',
   crystals: 'Growing crystals with a soft glow',
+  'kitchen-counter': 'Base cabinet with panel doors and an oak worktop',
+  'kitchen-wall-cabinet': 'Wall-mounted cabinet with panel doors',
+  'desk-lamp': 'Brass lamp with a green glass shade',
+  'wood-armchair': 'Armchair with a wooden frame and leather cushions',
+  'shoji-screen': 'Wooden lattice with translucent paper',
+  lantern: 'Red paper lantern on a hook',
+  plate: 'Small side plate',
+  'tea-set': 'Lacquered tray with a teapot and cups',
+  'fruit-bowl': 'Bowl of fruit for the island',
+  'towel-shelf': 'Open shelf with folded towels',
 }
 
 export const presetNamesEn: Record<string, string> = {

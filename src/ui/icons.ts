@@ -4,6 +4,8 @@ import {
   Armchair,
   Bath,
   BedDouble,
+  Blinds,
+  IceCreamBowl,
   BookOpen,
   Box,
   Briefcase,
@@ -145,6 +147,16 @@ export const objectIcons: Record<string, LucideIcon> = {
   dumbbells: Dumbbell,
   slippers: Footprints,
   'book-single': BookOpen,
+  'kitchen-counter': CookingPot,
+  'kitchen-wall-cabinet': Archive,
+  'desk-lamp': Lamp,
+  'wood-armchair': Armchair,
+  'shoji-screen': Blinds,
+  lantern: Sparkles,
+  plate: Circle,
+  'tea-set': Coffee,
+  'fruit-bowl': IceCreamBowl,
+  'towel-shelf': Layers,
 }
 
 /** Zone icons for the layer-1 catalog navigation. */

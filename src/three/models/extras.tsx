@@ -45,17 +45,37 @@ export function Pouf() {
 }
 
 export function BarStool() {
+  // Four slightly splayed turned legs + a round footrest ring made of wood.
+  const legs = [
+    [-0.15, -0.15],
+    [0.15, -0.15],
+    [-0.15, 0.15],
+    [0.15, 0.15],
+  ]
   return (
     <group>
-      <PRounded part="seat" args={[0.36, 0.06, 0.36]} radius={0.03} position={[0, 0.78, 0]} />
-      <PMesh part="metal" position={[0, 0.4, 0]}>
-        <cylinderGeometry args={[0.022, 0.026, 0.78, 10]} />
+      <PMesh part="seat" position={[0, 0.78, 0]}>
+        <cylinderGeometry args={[0.21, 0.19, 0.07, 24]} />
       </PMesh>
-      <PMesh part="metal" position={[0, 0.12, 0]} rotation={[HALF_PI, 0, 0]}>
-        <torusGeometry args={[0.22, 0.012, 8, 24]} />
+      <PMesh part="seat" position={[0, 0.72, 0]} rotation={[HALF_PI, 0, 0]}>
+        <torusGeometry args={[0.19, 0.018, 8, 26]} />
       </PMesh>
-      <PMesh part="metal" position={[0, 0.02, 0]}>
-        <cylinderGeometry args={[0.2, 0.22, 0.03, 22]} />
+      {legs.map(([x, z]) => {
+        const angle = Math.atan2(z, x)
+        const tilt = 0.16
+        return (
+          <PMesh
+            key={`${x}:${z}`}
+            part="legs"
+            position={[x * 1.28, 0.37, z * 1.28]}
+            rotation={[Math.sin(angle) * tilt, 0, -Math.cos(angle) * tilt]}
+          >
+            <cylinderGeometry args={[0.021, 0.028, 0.76, 10]} />
+          </PMesh>
+        )
+      })}
+      <PMesh part="legs" position={[0, 0.16, 0]} rotation={[HALF_PI, 0, 0]}>
+        <torusGeometry args={[0.17, 0.014, 8, 26]} />
       </PMesh>
     </group>
   )
@@ -81,14 +101,15 @@ export function Desk() {
 export function LowTable() {
   return (
     <group>
-      <PRounded part="top" args={[0.9, 0.07, 0.6]} radius={0.025} position={[0, 0.3, 0]} />
+      <PRounded part="top" args={[1.05, 0.06, 0.66]} radius={0.02} position={[0, 0.33, 0]} />
+      <PRounded part="top" args={[0.9, 0.035, 0.54]} radius={0.012} position={[0, 0.12, 0]} />
       {[
-        [-0.38, -0.22],
-        [0.38, -0.22],
-        [-0.38, 0.22],
-        [0.38, 0.22],
+        [-0.45, -0.25],
+        [0.45, -0.25],
+        [-0.45, 0.25],
+        [0.45, 0.25],
       ].map(([x, z]) => (
-        <PRounded key={`${x}:${z}`} part="legs" args={[0.06, 0.3, 0.06]} radius={0.012} position={[x, 0.15, z]} />
+        <PRounded key={`${x}:${z}`} part="legs" args={[0.055, 0.33, 0.055]} radius={0.012} position={[x, 0.165, z]} />
       ))}
     </group>
   )
@@ -109,11 +130,18 @@ export function KitchenIsland() {
 export function TallCabinet() {
   return (
     <group>
-      <PRounded part="body" args={[0.5, 1.7, 0.4]} radius={0.02} position={[0, 0.85, 0]} />
-      <PRounded part="door" args={[0.44, 1.58, 0.03]} radius={0.01} position={[0, 0.85, 0.2]} />
-      <PMesh part="handle" position={[0.16, 0.85, 0.22]}>
-        <cylinderGeometry args={[0.012, 0.012, 0.16, 8]} />
+      <PRounded part="body" args={[0.46, 1.72, 0.42]} radius={0.02} position={[0, 0.88, 0]} />
+      <PMesh part="body" position={[0, 0.03, 0]}>
+        <boxGeometry args={[0.42, 0.06, 0.38]} />
       </PMesh>
+      {[0.36, 0.72, 1.08, 1.44].map((y) => (
+        <PRounded key={y} part="door" args={[0.4, 0.3, 0.025]} radius={0.008} position={[0, y, 0.21]} />
+      ))}
+      {[0.36, 0.72, 1.08, 1.44].map((y) => (
+        <PMesh key={y} part="handle" position={[0.15, y, 0.23]}>
+          <capsuleGeometry args={[0.011, 0.08, 4, 8]} />
+        </PMesh>
+      ))}
     </group>
   )
 }
@@ -164,15 +192,24 @@ export function CardCatalog() {
 export function Fridge() {
   return (
     <group>
-      <PRounded part="body" args={[0.66, 1.7, 0.62]} radius={0.03} position={[0, 0.85, 0]} />
-      <PRounded part="doors" args={[0.6, 0.9, 0.03]} radius={0.01} position={[0, 1.25, 0.31]} />
-      <PRounded part="doors" args={[0.6, 0.7, 0.03]} radius={0.01} position={[0, 0.45, 0.31]} />
+      {/* carcass + plinth */}
+      <PRounded part="body" args={[0.72, 1.78, 0.68]} radius={0.025} position={[0, 0.99, 0]} />
+      <PMesh part="body" position={[0, 0.05, 0.01]}>
+        <boxGeometry args={[0.66, 0.1, 0.62]} />
+      </PMesh>
+      {/* doors: top fridge, bottom freezer */}
+      <PRounded part="doors" args={[0.68, 1.06, 0.035]} radius={0.012} position={[0, 1.42, 0.335]} />
+      <PRounded part="doors" args={[0.68, 0.6, 0.035]} radius={0.012} position={[0, 0.44, 0.335]} />
+      {/* recessed hinge line */}
+      <PMesh part="body" position={[0, 0.98, 0.34]}>
+        <boxGeometry args={[0.68, 0.012, 0.012]} />
+      </PMesh>
       {[
-        [0.24, 0.9],
-        [0.24, 0.62],
-      ].map(([x, y]) => (
-        <PMesh key={y} part="handles" position={[x, y, 0.33]}>
-          <cylinderGeometry args={[0.014, 0.014, 0.24, 8]} />
+        [-0.26, 1.5, 0.34, 0.3],
+        [-0.26, 0.66, 0.34, 0.26],
+      ].map(([x, y, z, h]) => (
+        <PMesh key={y} part="handles" position={[x, y, z]}>
+          <capsuleGeometry args={[0.014, h, 4, 10]} />
         </PMesh>
       ))}
     </group>
@@ -208,14 +245,17 @@ export function Stove() {
 export function RangeHood() {
   return (
     <group>
-      <PMesh part="body" position={[0, 0.2, 0]}>
-        <cylinderGeometry args={[0.12, 0.12, 0.5, 16]} />
+      {/* pyramid canopy: wide at the bottom, narrow at the duct */}
+      <PMesh part="body" position={[0, 0, 0]} rotation={[0, Math.PI / 4, 0]}>
+        <cylinderGeometry args={[0.14, 0.42, 0.42, 4]} />
       </PMesh>
-      <PMesh part="body" position={[0, 0.28, 0.16]} rotation={[0.5, 0, 0]}>
-        <cylinderGeometry args={[0.16, 0.34, 0.34, 4]} />
+      {/* grease filter under the canopy */}
+      <PMesh part="filter" position={[0, -0.2, 0]} rotation={[0, Math.PI / 4, 0]}>
+        <cylinderGeometry args={[0.34, 0.34, 0.02, 4]} />
       </PMesh>
-      <PMesh part="filter" position={[0, 0.12, 0.3]} rotation={[0.5, 0, 0]}>
-        <boxGeometry args={[0.36, 0.02, 0.28]} />
+      {/* chimney up to the ceiling */}
+      <PMesh part="body" position={[0, 0.42, 0]}>
+        <boxGeometry args={[0.26, 0.64, 0.26]} />
       </PMesh>
     </group>
   )
@@ -309,18 +349,64 @@ export function CoffeeMachine() {
 
 // ————————————————————————— Ванная —————————————————————————
 
+/**
+ * Freestanding oval tub. The outer shell is a fluted ("ribbed") cylinder whose
+ * vertices are displaced radially by cos(36·θ), then squashed on Z to become an
+ * oval — one mesh, one material, no extra draw calls for the fluting.
+ */
+function useFlutedOval(radiusTop: number, radiusBottom: number, height: number, squash: number, flutes: number) {
+  const geometry = useMemo(() => {
+    const geo = new THREE.CylinderGeometry(radiusTop, radiusBottom, height, 72, 1, true)
+    const pos = geo.attributes.position as THREE.BufferAttribute
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i)
+      const z = pos.getZ(i)
+      const theta = Math.atan2(z, x)
+      const r = Math.hypot(x, z)
+      const wave = 1 + 0.022 * Math.cos(flutes * theta)
+      pos.setX(i, (x / r) * r * wave)
+      pos.setZ(i, (z / r) * r * wave)
+    }
+    geo.computeVertexNormals()
+    geo.scale(1, 1, squash)
+    return geo
+  }, [radiusTop, radiusBottom, height, squash, flutes])
+  useEffect(() => () => geometry.dispose(), [geometry])
+  return geometry
+}
+
 export function Bathtub() {
+  const squash = 0.47
+  const outer = useFlutedOval(0.85, 0.76, 0.52, squash, 36)
+  const inner = useFlutedOval(0.78, 0.7, 0.44, squash, 36)
   return (
     <group>
-      <PRounded part="body" args={[0.8, 0.5, 1.5]} radius={0.16} position={[0, 0.25, 0]} />
-      <PMesh part="water" position={[0, 0.46, 0]} scale={[1, 0.12, 1]}>
-        <boxGeometry args={[0.66, 0.6, 1.36]} />
+      <PMesh part="body" geometry={outer} position={[0, 0.28, 0]} />
+      <PMesh part="body" geometry={inner} position={[0, 0.32, 0]} side={THREE.BackSide} />
+      {/* rim */}
+      <PMesh part="body" position={[0, 0.545, 0]} rotation={[HALF_PI, 0, 0]} scale={[1, squash, 1]}>
+        <torusGeometry args={[0.815, 0.035, 12, 72]} />
       </PMesh>
-      <PMesh part="tap" position={[0, 0.6, -0.66]}>
-        <cylinderGeometry args={[0.022, 0.022, 0.26, 10]} />
+      {/* base plinth */}
+      <PMesh part="body" position={[0, 0.03, 0]} scale={[1, 1, squash]}>
+        <cylinderGeometry args={[0.64, 0.68, 0.06, 48]} />
       </PMesh>
-      <PMesh part="tap" position={[0, 0.72, -0.58]} rotation={[HALF_PI, 0, 0]}>
-        <torusGeometry args={[0.08, 0.02, 8, 18, Math.PI]} />
+      <PMesh part="body" position={[0, 0.03, 0]} rotation={[HALF_PI, 0, 0]} scale={[1, squash, 1]}>
+        <torusGeometry args={[0.66, 0.03, 10, 48]} />
+      </PMesh>
+      {/* water */}
+      <PMesh part="water" position={[0, 0.44, 0]} rotation={[-HALF_PI, 0, 0]} scale={[1, squash, 1]}>
+        <circleGeometry args={[0.74, 48]} />
+      </PMesh>
+      {/* floor-standing brass filler */}
+      <PMesh part="tap" position={[0.62, 0.42, -0.52]}>
+        <cylinderGeometry args={[0.024, 0.03, 0.84, 12]} />
+      </PMesh>
+      <PMesh part="tap" position={[0.62, 0.86, -0.42]} rotation={[HALF_PI, 0, 0]}>
+        <torusGeometry args={[0.1, 0.022, 8, 20, Math.PI]} />
+      </PMesh>
+      <PMesh part="tap" position={[0.62, 0.86, -0.32]} rotation={[0, 0, 0]}>
+        <cylinderGeometry args={[0.022, 0.022, 0.06, 10]} />
       </PMesh>
     </group>
   )
@@ -329,10 +415,24 @@ export function Bathtub() {
 export function Toilet() {
   return (
     <group>
-      <PRounded part="body" args={[0.4, 0.4, 0.5]} radius={0.12} position={[0, 0.2, 0.06]} />
-      <PRounded part="tank" args={[0.4, 0.36, 0.16]} radius={0.03} position={[0, 0.56, -0.2]} />
-      <PMesh part="seat" position={[0, 0.42, 0.08]} rotation={[HALF_PI, 0, 0]}>
-        <torusGeometry args={[0.15, 0.035, 10, 22]} />
+      {/* pedestal + bowl */}
+      <PMesh part="body" position={[0, 0.19, 0.02]}>
+        <cylinderGeometry args={[0.15, 0.19, 0.38, 24]} />
+      </PMesh>
+      <PMesh part="body" position={[0, 0.4, 0.06]} scale={[1, 0.72, 1.25]}>
+        <sphereGeometry args={[0.2, 26, 18]} />
+      </PMesh>
+      {/* wooden seat + lid ring */}
+      <PMesh part="seat" position={[0, 0.475, 0.08]} rotation={[HALF_PI, 0, 0]} scale={[1, 1.25, 1]}>
+        <torusGeometry args={[0.155, 0.032, 12, 30]} />
+      </PMesh>
+      <PMesh part="seat" position={[0, 0.478, 0.08]} scale={[1, 0.72, 1.25]}>
+        <sphereGeometry args={[0.17, 24, 14]} />
+      </PMesh>
+      {/* cistern + flush */}
+      <PRounded part="tank" args={[0.42, 0.34, 0.17]} radius={0.03} position={[0, 0.62, -0.21]} />
+      <PMesh part="tank" position={[0, 0.8, -0.21]}>
+        <boxGeometry args={[0.12, 0.02, 0.08]} />
       </PMesh>
     </group>
   )
@@ -341,37 +441,63 @@ export function Toilet() {
 export function SinkVanity() {
   return (
     <group>
-      <PRounded part="vanity" args={[0.8, 0.56, 0.46]} radius={0.02} position={[0, 0.34, 0]} />
-      {[-0.2, 0.2].map((x) => (
-        <PRounded key={x} part="vanity" args={[0.34, 0.2, 0.03]} radius={0.01} position={[x, 0.36, 0.23]} />
+      {/* carcass on a plinth */}
+      <PRounded part="vanity" args={[0.96, 0.68, 0.5]} radius={0.02} position={[0, 0.42, 0]} />
+      <PMesh part="vanity" position={[0, 0.04, 0]}>
+        <boxGeometry args={[0.9, 0.08, 0.44]} />
+      </PMesh>
+      {/* two drawer fronts with brass pulls */}
+      {[-0.24, 0.24].map((x) => (
+        <PRounded key={x} part="vanity" args={[0.42, 0.24, 0.025]} radius={0.008} position={[x, 0.44, 0.25]} />
       ))}
-      {[-0.2, 0.2].map((x) => (
-        <PMesh key={x} part="handles" position={[x, 0.36, 0.25]} rotation={[HALF_PI, 0, 0]}>
-          <torusGeometry args={[0.03, 0.008, 6, 14]} />
+      {[-0.24, 0.24].map((x) => (
+        <PMesh key={x} part="handles" position={[x, 0.5, 0.27]}>
+          <capsuleGeometry args={[0.012, 0.1, 4, 10]} />
         </PMesh>
       ))}
-      <PRounded part="basin" args={[0.66, 0.16, 0.4]} radius={0.08} position={[0, 0.66, 0]} />
-      <PMesh part="tap" position={[0, 0.82, -0.14]}>
-        <cylinderGeometry args={[0.02, 0.02, 0.22, 10]} />
+      {/* stone top + oval basin */}
+      <PRounded part="basin" args={[1.0, 0.05, 0.56]} radius={0.02} position={[0, 0.785, 0]} />
+      <PMesh part="basin" position={[0, 0.83, 0.02]} scale={[1, 1, 0.72]}>
+        <sphereGeometry args={[0.22, 30, 18]} />
       </PMesh>
-      <PMesh part="tap" position={[0, 0.92, -0.08]} rotation={[HALF_PI, 0, 0]}>
-        <torusGeometry args={[0.07, 0.018, 8, 18, Math.PI]} />
+      {/* brass mixer */}
+      <PMesh part="tap" position={[0, 0.92, -0.19]}>
+        <cylinderGeometry args={[0.02, 0.024, 0.24, 12]} />
+      </PMesh>
+      <PMesh part="tap" position={[0, 1.04, -0.12]} rotation={[HALF_PI, 0, 0]}>
+        <torusGeometry args={[0.075, 0.018, 8, 20, Math.PI]} />
+      </PMesh>
+      <PMesh part="tap" position={[0, 1.04, -0.045]}>
+        <cylinderGeometry args={[0.018, 0.018, 0.05, 10]} />
       </PMesh>
     </group>
   )
 }
 
 export function Mirror() {
+  // Scalloped (wavy) rim: a ring of overlapping flattened beads around an oval.
+  const beads = Array.from({ length: 18 }, (_, index) => {
+    const a = (index / 18) * Math.PI * 2
+    return { x: Math.cos(a) * 0.42, y: Math.sin(a) * 0.5, a }
+  })
   return (
     <group>
-      <PMesh part="frame" position={[0, 0, -0.01]}>
-        <torusGeometry args={[0.3, 0.035, 10, 28]} />
+      <PMesh part="glass" position={[0, 0, -0.015]} scale={[1, 1.2, 1]}>
+        <circleGeometry args={[0.42, 44]} />
       </PMesh>
-      <PMesh part="glass" position={[0, 0, -0.02]}>
-        <circleGeometry args={[0.3, 28]} />
-      </PMesh>
-      <PMesh part="frame" position={[0, -0.34, -0.01]}>
-        <boxGeometry args={[0.1, 0.08, 0.04]} />
+      {beads.map((b) => (
+        <PMesh
+          key={b.a.toFixed(3)}
+          part="frame"
+          position={[b.x, b.y, 0]}
+          rotation={[0, 0, b.a]}
+          scale={[1, 0.62, 0.55]}
+        >
+          <sphereGeometry args={[0.075, 14, 10]} />
+        </PMesh>
+      ))}
+      <PMesh part="frame" position={[0, 0, -0.005]} scale={[1, 1.2, 1]}>
+        <torusGeometry args={[0.4, 0.028, 10, 48]} />
       </PMesh>
     </group>
   )
@@ -395,16 +521,37 @@ export function TowelsStack() {
 }
 
 export function LaundryBasket() {
+  const weave = useMemo(() => new THREE.CylinderGeometry(0.24, 0.2, 0.4, 18, 1, true), [])
+  useEffect(() => () => weave.dispose(), [weave])
   return (
     <group>
-      <PMesh part="basket" position={[0, 0.2, 0]}>
-        <cylinderGeometry args={[0.24, 0.2, 0.4, 18, 1, true]} />
-      </PMesh>
+      <PMesh part="basket" position={[0, 0.2, 0]} geometry={weave} />
       <PMesh part="basket" position={[0, 0.02, 0]}>
         <cylinderGeometry args={[0.2, 0.2, 0.04, 18]} />
       </PMesh>
-      <PMesh part="linen" position={[0, 0.34, 0]}>
-        <sphereGeometry args={[0.18, 16, 10]} />
+      {/* rim */}
+      <PMesh part="basket" position={[0, 0.4, 0]} rotation={[HALF_PI, 0, 0]}>
+        <torusGeometry args={[0.24, 0.018, 8, 22]} />
+      </PMesh>
+      {/* wicker ribs */}
+      {Array.from({ length: 10 }, (_, index) => {
+        const angle = (index / 10) * Math.PI * 2
+        return (
+          <PMesh
+            key={index}
+            part="basket"
+            position={[Math.cos(angle) * 0.22, 0.2, Math.sin(angle) * 0.22]}
+            rotation={[0, -angle, 0.1]}
+          >
+            <boxGeometry args={[0.03, 0.38, 0.03]} />
+          </PMesh>
+        )
+      })}
+      <PMesh part="linen" position={[0, 0.34, 0]} scale={[1, 0.85, 1]}>
+        <sphereGeometry args={[0.19, 16, 10]} />
+      </PMesh>
+      <PMesh part="linen" position={[0.1, 0.4, 0.06]} scale={[1, 0.7, 1]}>
+        <sphereGeometry args={[0.11, 12, 8]} />
       </PMesh>
     </group>
   )
@@ -524,19 +671,28 @@ export function VintagePhone() {
 }
 
 export function Blinds() {
-  const slats = [0.16, 0.1, 0.04, -0.02, -0.08, -0.14]
-  const slatGeometry = useMemo(() => new THREE.BoxGeometry(0.78, 0.028, 0.012), [])
+  const slats = Array.from({ length: 9 }, (_, index) => 0.17 - index * 0.055)
+  const slatGeometry = useMemo(() => new THREE.BoxGeometry(1.5, 0.042, 0.014), [])
   useEffect(() => () => slatGeometry.dispose(), [slatGeometry])
   return (
     <group>
-      <PMesh part="rail" position={[0, 0.19, 0]}>
-        <boxGeometry args={[0.8, 0.04, 0.06]} />
+      <PMesh part="rail" position={[0, 0.21, 0]}>
+        <boxGeometry args={[1.56, 0.05, 0.08]} />
       </PMesh>
       <PInstancedMesh
         part="slats"
         geometry={slatGeometry}
-        items={slats.map((y) => ({ position: [0, y, 0.01], scale: [1, 1, 1], rotationZ: 0 }))}
+        items={slats.map((y) => ({ position: [0, y, 0.012], scale: [1, 1, 1], rotationZ: 0 }))}
       />
+      {/* bottom rail + two ladders */}
+      <PMesh part="rail" position={[0, slats[slats.length - 1] - 0.03, 0.02]}>
+        <boxGeometry args={[1.5, 0.035, 0.03]} />
+      </PMesh>
+      {[-0.6, 0.6].map((x) => (
+        <PMesh key={x} part="rail" position={[x, 0.05, 0.028]}>
+          <boxGeometry args={[0.016, 0.34, 0.008]} />
+        </PMesh>
+      ))}
     </group>
   )
 }
@@ -926,6 +1082,291 @@ export function BookSingle() {
   )
 }
 
+
+// ————————————————————————— Новая волна мебели —————————————————————————
+
+/** Base-cabinet run with oak worktop: the backbone of the L-shaped kitchen. */
+export function KitchenCounter() {
+  const doors = [-0.86, -0.29, 0.29, 0.86]
+  return (
+    <group>
+      <PRounded part="carcass" args={[2.4, 0.82, 0.58]} radius={0.015} position={[0, 0.47, 0]} />
+      <PMesh part="carcass" position={[0, 0.05, 0]}>
+        <boxGeometry args={[2.34, 0.1, 0.52]} />
+      </PMesh>
+      <PRounded part="top" args={[2.46, 0.045, 0.64]} radius={0.012} position={[0, 0.902, 0]} />
+      {doors.map((x) => (
+        <group key={x}>
+          <PRounded part="doors" args={[0.54, 0.58, 0.025]} radius={0.008} position={[x, 0.5, 0.3]} />
+          <PRounded part="doors" args={[0.44, 0.46, 0.012]} radius={0.006} position={[x, 0.5, 0.318]} />
+          <PMesh part="handles" position={[x + 0.18, 0.74, 0.33]}>
+            <capsuleGeometry args={[0.011, 0.12, 4, 8]} />
+          </PMesh>
+        </group>
+      ))}
+      {/* drawer line above the doors */}
+      {doors.map((x) => (
+        <PRounded key={`d${x}`} part="doors" args={[0.54, 0.16, 0.02]} radius={0.006} position={[x, 0.8, 0.3]} />
+      ))}
+    </group>
+  )
+}
+
+/** Wall-mounted cabinet run. */
+export function KitchenWallCabinet() {
+  const doors = [-0.86, -0.29, 0.29, 0.86]
+  return (
+    <group>
+      <PRounded part="carcass" args={[2.4, 0.74, 0.34]} radius={0.015} position={[0, 0, 0]} />
+      {doors.map((x) => (
+        <group key={x}>
+          <PRounded part="doors" args={[0.55, 0.62, 0.022]} radius={0.008} position={[x, 0, 0.17]} />
+          <PRounded part="doors" args={[0.45, 0.5, 0.01]} radius={0.006} position={[x, 0, 0.185]} />
+          <PMesh part="handles" position={[x + 0.18, -0.26, 0.2]}>
+            <capsuleGeometry args={[0.01, 0.1, 4, 8]} />
+          </PMesh>
+        </group>
+      ))}
+    </group>
+  )
+}
+
+/** Banker's desk lamp: brass base/stem, green glass shade. */
+export function DeskLamp() {
+  return (
+    <group>
+      <PMesh part="base" position={[0, 0.015, 0]}>
+        <cylinderGeometry args={[0.085, 0.1, 0.03, 24]} />
+      </PMesh>
+      <PMesh part="base" position={[0, 0.2, 0]}>
+        <cylinderGeometry args={[0.014, 0.02, 0.36, 12]} />
+      </PMesh>
+      {/* arm */}
+      <PMesh part="base" position={[0.05, 0.4, 0]} rotation={[0, 0, -0.5]}>
+        <cylinderGeometry args={[0.011, 0.011, 0.24, 10]} />
+      </PMesh>
+      {/* green glass shade (half capsule) */}
+      <PMesh part="shade" position={[0.13, 0.46, 0]} rotation={[0, 0, 0.9]} scale={[1, 0.8, 1]}>
+        <sphereGeometry args={[0.085, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2]} />
+      </PMesh>
+      <PMesh part="shade" position={[0.13, 0.46, 0]} rotation={[0, 0, 0.9]} scale={[1, 0.8, 1]}>
+        <torusGeometry args={[0.085, 0.008, 8, 24]} />
+      </PMesh>
+    </group>
+  )
+}
+
+/** Wooden armchair with arms and a leather cushion (for the desk). */
+export function WoodArmchair() {
+  return (
+    <group>
+      {[
+        [-0.34, -0.3],
+        [0.34, -0.3],
+        [-0.34, 0.3],
+        [0.34, 0.3],
+      ].map(([x, z]) => (
+        <PMesh key={`${x}:${z}`} part="wood" position={[x, 0.22, z]}>
+          <cylinderGeometry args={[0.028, 0.034, 0.44, 10]} />
+        </PMesh>
+      ))}
+      {/* seat frame + back posts */}
+      <PRounded part="wood" args={[0.78, 0.07, 0.72]} radius={0.02} position={[0, 0.46, 0]} />
+      {[-0.35, 0.35].map((x) => (
+        <PMesh key={x} part="wood" position={[x, 0.75, -0.33]} rotation={[-0.1, 0, 0]}>
+          <cylinderGeometry args={[0.026, 0.03, 0.62, 10]} />
+        </PMesh>
+      ))}
+      <PRounded part="wood" args={[0.78, 0.5, 0.06]} radius={0.02} position={[0, 0.86, -0.36]} rotation={[-0.1, 0, 0]} />
+      {/* arms */}
+      {[-0.4, 0.4].map((x) => (
+        <group key={x}>
+          <PRounded part="wood" args={[0.06, 0.06, 0.5]} radius={0.015} position={[x, 0.62, 0.02]} />
+          <PMesh part="wood" position={[x, 0.53, 0.22]}>
+            <cylinderGeometry args={[0.02, 0.02, 0.18, 8]} />
+          </PMesh>
+        </group>
+      ))}
+      {/* cushions */}
+      <PRounded part="cushion" args={[0.66, 0.13, 0.62]} radius={0.05} position={[0, 0.54, 0.02]} />
+      <PRounded part="cushion" args={[0.62, 0.42, 0.11]} radius={0.05} position={[0, 0.86, -0.27]} rotation={[-0.1, 0, 0]} />
+    </group>
+  )
+}
+
+/** Shoji screen: wooden lattice + translucent paper (wall-mounted). */
+export function ShojiScreen() {
+  const width = 1.86
+  const height = 1.92
+  const vertical = Array.from({ length: 9 }, (_, index) => -width / 2 + (index * width) / 8)
+  const horizontal = Array.from({ length: 7 }, (_, index) => -height / 2 + 0.06 + (index * (height - 0.12)) / 6)
+  const barGeometry = useMemo(() => new THREE.BoxGeometry(1, 1, 1), [])
+  useEffect(() => () => barGeometry.dispose(), [barGeometry])
+  return (
+    <group>
+      {/* paper */}
+      <PMesh part="paper" position={[0, 0, -0.012]}>
+        <planeGeometry args={[width - 0.08, height - 0.08]} />
+      </PMesh>
+      {/* frame */}
+      <PMesh part="frame" position={[0, height / 2 - 0.02, 0]}>
+        <boxGeometry args={[width, 0.05, 0.05]} />
+      </PMesh>
+      <PMesh part="frame" position={[0, -height / 2 + 0.02, 0]}>
+        <boxGeometry args={[width, 0.05, 0.05]} />
+      </PMesh>
+      {[-width / 2 + 0.02, width / 2 - 0.02].map((x) => (
+        <PMesh key={x} part="frame" position={[x, 0, 0]}>
+          <boxGeometry args={[0.05, height, 0.05]} />
+        </PMesh>
+      ))}
+      <PInstancedMesh
+        part="frame"
+        geometry={barGeometry}
+        items={vertical.map((x) => ({
+          position: [x, 0, 0.004] as [number, number, number],
+          scale: [0.014, height - 0.1, 0.014] as [number, number, number],
+          rotationZ: 0,
+        }))}
+      />
+      <PInstancedMesh
+        part="frame"
+        geometry={barGeometry}
+        items={horizontal.map((y) => ({
+          position: [0, y, 0.008] as [number, number, number],
+          scale: [width - 0.1, 0.014, 0.014] as [number, number, number],
+          rotationZ: 0,
+        }))}
+      />
+    </group>
+  )
+}
+
+/** Red paper lantern on a wall hook. */
+export function Lantern() {
+  return (
+    <group>
+      {/* wall bracket + hook */}
+      <PMesh part="frame" position={[0, 0.14, -0.09]} rotation={[HALF_PI, 0, 0]}>
+        <cylinderGeometry args={[0.014, 0.014, 0.2, 8]} />
+      </PMesh>
+      <PMesh part="frame" position={[0, 0.05, 0.02]}>
+        <cylinderGeometry args={[0.01, 0.01, 0.16, 8]} />
+      </PMesh>
+      {/* paper body */}
+      <PMesh part="paper" position={[0, -0.12, 0.02]} scale={[1, 1.12, 1]}>
+        <sphereGeometry args={[0.19, 28, 18]} />
+      </PMesh>
+      {/* ribs */}
+      {[-0.2, -0.12, -0.04, 0.04].map((y) => (
+        <PMesh key={y} part="frame" position={[0, y, 0.02]} rotation={[HALF_PI, 0, 0]} scale={[1, 1, 0.6]}>
+          <torusGeometry args={[0.175, 0.006, 6, 30]} />
+        </PMesh>
+      ))}
+      {/* caps */}
+      <PMesh part="frame" position={[0, 0.06, 0.02]}>
+        <cylinderGeometry args={[0.07, 0.08, 0.035, 16]} />
+      </PMesh>
+      <PMesh part="frame" position={[0, -0.33, 0.02]}>
+        <cylinderGeometry args={[0.06, 0.05, 0.03, 16]} />
+      </PMesh>
+      <PMesh part="frame" position={[0, -0.37, 0.02]}>
+        <cylinderGeometry args={[0.008, 0.008, 0.05, 6]} />
+      </PMesh>
+    </group>
+  )
+}
+
+/** Small side plate. */
+export function Plate() {
+  return (
+    <group>
+      <PMesh part="ceramic" position={[0, 0.012, 0]}>
+        <cylinderGeometry args={[0.115, 0.09, 0.024, 26]} />
+      </PMesh>
+      <PMesh part="ceramic" position={[0, 0.026, 0]} rotation={[HALF_PI, 0, 0]}>
+        <torusGeometry args={[0.085, 0.009, 8, 26]} />
+      </PMesh>
+    </group>
+  )
+}
+
+/** Tea set: lacquered tray, teapot and two cups. */
+export function TeaSet() {
+  return (
+    <group>
+      <PRounded part="wood" args={[0.42, 0.025, 0.3]} radius={0.01} position={[0, 0.012, 0]} />
+      {/* teapot */}
+      <group position={[-0.1, 0, 0]}>
+        <PMesh part="ceramic" position={[0, 0.085, 0]} scale={[1, 0.82, 1]}>
+          <sphereGeometry args={[0.075, 22, 16]} />
+        </PMesh>
+        <PMesh part="ceramic" position={[0, 0.15, 0]}>
+          <cylinderGeometry args={[0.028, 0.035, 0.02, 14]} />
+        </PMesh>
+        <PMesh part="ceramic" position={[0.085, 0.095, 0]} rotation={[0, 0, -0.9]}>
+          <cylinderGeometry args={[0.012, 0.02, 0.07, 10]} />
+        </PMesh>
+        <PMesh part="ceramic" position={[-0.075, 0.09, 0]} rotation={[0, 0, Math.PI / 2]}>
+          <torusGeometry args={[0.045, 0.009, 6, 16, Math.PI]} />
+        </PMesh>
+      </group>
+      {[0.1, 0.17].map((x) => (
+        <PMesh key={x} part="ceramic" position={[x, 0.05, 0.06]}>
+          <cylinderGeometry args={[0.032, 0.026, 0.06, 16]} />
+        </PMesh>
+      ))}
+    </group>
+  )
+}
+
+/** Fruit bowl for the kitchen island. */
+export function FruitBowl() {
+  return (
+    <group>
+      <PMesh part="bowl" position={[0, 0.045, 0]} scale={[1, 0.72, 1]}>
+        <sphereGeometry args={[0.13, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2]} />
+      </PMesh>
+      <PMesh part="bowl" position={[0, 0.03, 0]}>
+        <cylinderGeometry args={[0.13, 0.1, 0.03, 24]} />
+      </PMesh>
+      {[
+        [-0.05, 0.1, 0.02],
+        [0.05, 0.1, -0.02],
+        [0.0, 0.11, 0.06],
+      ].map(([x, y, z]) => (
+        <PMesh key={`${x}:${z}`} part="fruit" position={[x, y, z]}>
+          <sphereGeometry args={[0.042, 14, 10]} />
+        </PMesh>
+      ))}
+    </group>
+  )
+}
+
+/** Open towel shelf (replaces the tall cabinet in the middle of the bathroom). */
+export function TowelShelf() {
+  return (
+    <group>
+      {[-0.33, 0.33].map((x) => (
+        <PMesh key={x} part="wood" position={[x, 0.75, 0]}>
+          <boxGeometry args={[0.04, 1.5, 0.34]} />
+        </PMesh>
+      ))}
+      {[0.1, 0.55, 1.0, 1.45].map((y) => (
+        <PRounded key={y} part="wood" args={[0.7, 0.03, 0.36]} radius={0.008} position={[0, y, 0]} />
+      ))}
+      {/* folded towels */}
+      {[0.16, 0.61, 1.06].map((y) => (
+        <PRounded key={y} part="towels" args={[0.56, 0.12, 0.28]} radius={0.04} position={[0, y + 0.07, 0]} />
+      ))}
+      {/* a small plant on top */}
+      <PMesh part="towels" position={[0.2, 1.53, 0]}>
+        <cylinderGeometry args={[0.07, 0.055, 0.12, 14]} />
+      </PMesh>
+    </group>
+  )
+}
+
 export const extraModels: Record<string, unknown> = {
   'rocking-chair': RockingChair,
   pouf: Pouf,
@@ -982,6 +1423,16 @@ export const extraModels: Record<string, unknown> = {
   dumbbells: Dumbbells,
   slippers: Slippers,
   'book-single': BookSingle,
+  'kitchen-counter': KitchenCounter,
+  'kitchen-wall-cabinet': KitchenWallCabinet,
+  'desk-lamp': DeskLamp,
+  'wood-armchair': WoodArmchair,
+  'shoji-screen': ShojiScreen,
+  lantern: Lantern,
+  plate: Plate,
+  'tea-set': TeaSet,
+  'fruit-bowl': FruitBowl,
+  'towel-shelf': TowelShelf,
 }
 
 export const extrasCount = Object.keys(extraModels).length

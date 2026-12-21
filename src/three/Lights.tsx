@@ -87,7 +87,10 @@ export function SceneLights() {
 
   const windowObject = useMemo(() => objects.find((o) => o.type.startsWith('window-')), [objects])
   const fireplaces = useMemo(() => objects.filter((o) => o.type === 'fireplace'), [objects])
-  const lamps = useMemo(() => objects.filter((o) => o.type === 'floor-lamp'), [objects])
+  const lamps = useMemo(
+    () => objects.filter((o) => o.type === 'floor-lamp' || o.type === 'desk-lamp' || o.type === 'lantern'),
+    [objects],
+  )
   const cauldrons = useMemo(() => objects.filter((o) => o.type === 'cauldron' || o.type === 'crystals'), [objects])
   const candles = useMemo(() => objects.filter((o) => o.type === 'candles'), [objects])
 
@@ -160,17 +163,26 @@ export function SceneLights() {
         })}
 
       {lighting.lampLight &&
-        lamps.map((lamp) => (
-          <pointLight
-            key={lamp.id}
-            position={[lamp.x, 1.5 * lamp.scale, lamp.z]}
-            color="#ffcb8c"
-            intensity={2.2 * lighting.intensity}
-            distance={4.6}
-            decay={2}
-            castShadow={false}
-          />
-        ))}
+        lamps.map((lamp) => {
+          // Desk lamps sit on a table (low, tight pool of light); floor lamps and
+          // paper lanterns hang high and wash a wider area.
+          const kind = lamp.type === 'desk-lamp' ? 'desk' : lamp.type === 'lantern' ? 'lantern' : 'floor'
+          const height = kind === 'desk' ? 0.42 : kind === 'lantern' ? 0.05 : 1.5
+          const intensity = (kind === 'desk' ? 1.5 : kind === 'lantern' ? 1.9 : 2.4) * lighting.intensity
+          const distance = kind === 'desk' ? 3.2 : 5
+          const color = lamp.type === 'lantern' ? '#ff9d6b' : '#ffcb8c'
+          return (
+            <pointLight
+              key={lamp.id}
+              position={[lamp.x, lamp.y + height * lamp.scale, lamp.z]}
+              color={color}
+              intensity={intensity}
+              distance={distance}
+              decay={2}
+              castShadow={false}
+            />
+          )
+        })}
 
       {lighting.lampLight &&
         candles.map((candle) => (

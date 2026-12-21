@@ -86,7 +86,7 @@ export const extraCatalog: CatalogItem[] = [
     'floor',
     [
       part('seat', 'Сиденье', '#4A3324', { role: 'wood', defaultTextureId: 'walnut' }),
-      part('metal', 'Металл', '#9EA3A8', { role: 'metal', roughness: 0.35, metalness: 0.8 }),
+      part('legs', 'Ножки', '#6E473B', { role: 'wood', defaultTextureId: 'oak' }),
     ],
     F(['kitchen'], ['furniture'], ['bar stool', 'барный стул', 'стул']),
   ),
@@ -349,7 +349,7 @@ export const extraCatalog: CatalogItem[] = [
     'Плетёная корзина с бельём',
     'floor',
     [
-      part('basket', 'Корзина', '#C9A987', { role: 'wood', defaultTextureId: 'rattan' }),
+      part('basket', 'Корзина', '#C9A987', { role: 'wood', defaultTextureId: 'oak' }),
       part('linen', 'Бельё', '#F2E9DC', { role: 'upholstery', roughness: 0.95 }),
     ],
     F(['bathroom', 'bedroom'], ['textile', 'plants'], ['laundry basket', 'корзина', 'basket']),
@@ -675,5 +675,103 @@ export const extraCatalog: CatalogItem[] = [
       part('pages', 'Страницы', '#F2E9DC'),
     ],
     F(['study', 'living', 'bedroom', 'zen', 'decor'], ['plants'], ['book', 'книга']),
+  ),
+  item(
+    'kitchen-counter',
+    'Кухонная тумба',
+    'Г-образный гарнитур с филёнчатыми фасадами и дубовой столешницей',
+    'floor',
+    [
+      part('carcass', 'Корпус', '#C89D66', { defaultTextureId: 'oak' }),
+      part('doors', 'Фасады', '#D9BE9A', { defaultTextureId: 'oak' }),
+      part('top', 'Столешница', '#8B5E3C', { defaultTextureId: 'walnut' }),
+      part('handles', 'Ручки', '#B08A4A', { role: 'metal', metalness: 0.85, roughness: 0.28 }),
+    ],
+    F(['kitchen'], ['furniture'], ['kitchen counter', 'тумба', 'гарнитур', 'кухонный гарнитур']),
+  ),
+  item(
+    'kitchen-wall-cabinet',
+    'Навесной шкаф',
+    'Верхний навесной шкаф с филёнчатыми фасадами',
+    'wall',
+    [
+      part('carcass', 'Корпус', '#C89D66', { defaultTextureId: 'oak' }),
+      part('doors', 'Фасады', '#D9BE9A', { defaultTextureId: 'oak' }),
+      part('handles', 'Ручки', '#B08A4A', { role: 'metal', metalness: 0.85, roughness: 0.28 }),
+    ],
+    F(['kitchen'], ['furniture'], ['wall cabinet', 'навесной шкаф', 'шкаф']),
+  ),
+  item(
+    'desk-lamp',
+    'Настольная лампа',
+    'Лампа с латунным основанием и зелёным стеклянным абажуром',
+    'floor',
+    [
+      part('base', 'Латунь', '#B08A4A', { role: 'metal', metalness: 0.9, roughness: 0.25 }),
+      part('shade', 'Абажур', '#1F5A4A', { role: 'glow', roughness: 0.25 }),
+    ],
+    F(['study', 'bedroom'], ['lighting'], ['desk lamp', 'настольная лампа', 'лампа']),
+  ),
+  item(
+    'wood-armchair',
+    'Деревянное кресло',
+    'Кресло с деревянным каркасом, подлокотниками и кожаными подушками',
+    'floor',
+    [
+      part('wood', 'Дерево', '#6E473B', { defaultTextureId: 'oak-aged' }),
+      part('cushion', 'Подушки', '#7A2E2E', { role: 'upholstery', roughness: 0.55, defaultTextureId: 'leather' }),
+    ],
+    F(['study', 'living'], ['furniture'], ['wooden armchair', 'деревянное кресло', 'кресло']),
+  ),
+  item(
+    'shoji-screen',
+    'Перегородка сёдзи',
+    'Деревянная решётка с полупрозрачной бумагой',
+    'wall',
+    [
+      part('frame', 'Рама', '#4A3324', { role: 'wood', defaultTextureId: 'walnut' }),
+      part('paper', 'Бумага', '#F3EFE6', { role: 'glow', roughness: 0.7, defaultTextureId: 'shoji' }),
+    ],
+    F(['zen', 'bedroom', 'living'], ['architecture'], ['shoji', 'сёдзи', 'сендзё', 'перегородка', 'ширма']),
+  ),
+  item(
+    'lantern',
+    'Бумажный фонарь',
+    'Красный бумажный фонарь на крючке',
+    'wall',
+    [
+      part('paper', 'Бумага', '#A82E2E', { role: 'glow', roughness: 0.75 }),
+      part('frame', 'Каркас', '#3B322C', { role: 'wood', defaultTextureId: 'walnut' }),
+    ],
+    F(['zen', 'decor'], ['lighting'], ['lantern', 'фонарь', 'фонарик', 'paper lantern']),
+  ),
+  item(
+    'plate', 'Тарелка', 'Небольшая тарелка', 'floor',
+    [part('ceramic', 'Керамика', '#F2E9DC', { role: 'stone', roughness: 0.3 })],
+    F(['kitchen', 'zen'], ['kitchenware'], ['plate', 'тарелка']),
+  ),
+  item(
+    'tea-set', 'Чайный набор', 'Поднос с чайником и чашками', 'floor',
+    [
+      part('wood', 'Поднос', '#4A3324', { defaultTextureId: 'walnut' }),
+      part('ceramic', 'Керамика', '#F3EFE6', { role: 'stone', roughness: 0.3 }),
+    ],
+    F(['zen', 'kitchen', 'study'], ['kitchenware'], ['tea set', 'чайный набор', 'чайник', 'поднос']),
+  ),
+  item(
+    'fruit-bowl', 'Миска с фруктами', 'Миска с фруктами для острова', 'floor',
+    [
+      part('bowl', 'Миска', '#9BB08A', { role: 'stone', roughness: 0.35 }),
+      part('fruit', 'Фрукты', '#D98C4A', { role: 'accent', roughness: 0.5 }),
+    ],
+    F(['kitchen'], ['kitchenware'], ['fruit bowl', 'фрукты', 'миска с фруктами']),
+  ),
+  item(
+    'towel-shelf', 'Этажерка с полотенцами', 'Открытая этажерка со сложенными полотенцами', 'floor',
+    [
+      part('wood', 'Дерево', '#C9A987', { role: 'wood', defaultTextureId: 'oak' }),
+      part('towels', 'Полотенца', '#F2E9DC', { role: 'upholstery', roughness: 0.95, defaultTextureId: 'linen' }),
+    ],
+    F(['bathroom'], ['furniture', 'textile'], ['towel shelf', 'этажерка', 'полотенца']),
   ),
 ]
