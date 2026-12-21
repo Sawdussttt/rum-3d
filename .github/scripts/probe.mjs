@@ -521,7 +521,6 @@ try {
           violations: bounds.violations,
           count: bounds.items.length,
         },
-        realGeometry: probeGeometry,
         stats: window.__rum.stats(),
       }
     }, id)
@@ -546,7 +545,7 @@ try {
     } catch (error) {
       exposure = { error: String(error) }
     }
-    results.push({ ...entry, exposure })
+    results.push({ ...entry, realGeometry: probeGeometry, exposure })
   }
   // palette apply must repaint, not rebuild the scene
   await page.evaluate(() => window.__rum.store.getState().loadPreset('detective'))
