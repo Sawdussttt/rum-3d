@@ -527,9 +527,9 @@ try {
           .filter((b) => b.mount === 'wall' && !b.missing)
           .map((b) => {
             const depth = b.rotationY > 1.4 || b.rotationY < -1.4 ? b.min.x : b.min.z
-            return { id: b.id, type: b.type, gap: +(-2.5 - depth).toFixed(4) }
+            return { id: b.id, type: b.type, gap: +(depth + 2.5).toFixed(4) }
           })
-        const gapProblems = gaps.filter((g) => g.gap < 0.002 || g.gap > 0.03)
+        const gapProblems = gaps.filter((g) => g.gap < 0.004 || g.gap > 0.02)
         gapProblems.forEach((g) => problems.push(`${g.id} (${g.type}) wall gap ${g.gap}`))
         // wall items on the same wall must not overlap (blinds may sit in front
         // of a window, so window/blinds pairs are ignored)
