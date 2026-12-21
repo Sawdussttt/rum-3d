@@ -189,7 +189,7 @@ export function FloorPillow() {
         part="fabric"
         args={[0.46, 0.16, 0.46]}
         radius={0.07}
-        position={[0, 0.095, 0]}
+        position={[0, 0.1, 0]}
         rotation={[0.05, 0.1, 0.04]}
       />
       <PMesh part="trim" position={[0, 0.175, 0]}>
