@@ -13,6 +13,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   const musicVolume = useSettingsStore((state) => state.musicVolume)
   const soundsOn = useSettingsStore((state) => state.soundsOn)
   const soundsVolume = useSettingsStore((state) => state.soundsVolume)
+  const muted = useSettingsStore((state) => state.muted)
 
   const commit = (patch: Partial<SettingsStore>) => {
     useSettingsStore.setState(patch)
@@ -58,6 +59,18 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             <X size={15} />
           </button>
         </div>
+
+        <Section title={t('settings.audio')}>
+          <Toggle
+            checked={!muted}
+            onChange={(on) => {
+              audioEngine.ensureRunning()
+              commit({ muted: !on })
+              audioEngine.setMuted(!on)
+            }}
+            label={muted ? t('settings.muted') : t('settings.soundOn')}
+          />
+        </Section>
 
         <Section title={t('settings.language')}>
           <div className="grid grid-cols-2 gap-2">

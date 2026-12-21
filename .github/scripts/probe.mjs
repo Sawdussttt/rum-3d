@@ -17,7 +17,48 @@ page.on('console', (m) => logs.push(`[${m.type()}] ${m.text()}`))
 page.on('pageerror', (e) => logs.push(`[pageerror] ${e.message}`))
 
 await page.goto(URL, { waitUntil: 'networkidle', timeout: 120000 })
-await page.waitForTimeout(10000)
+
+// ————— Splash (static plaque) → main screen —————
+await page.waitForTimeout(400)
+const splash = await page.evaluate(() => ({
+  hasTagline: document.body.innerText.includes('Homi 3D Room Builder'),
+  hasStartButton: [...document.querySelectorAll('button')].some((b) =>
+    (b.textContent || '').includes('Мой Homi'),
+  ),
+}))
+await page.waitForTimeout(1500)
+const menu = await page.evaluate(() => ({
+  hasStartButton: [...document.querySelectorAll('button')].some((b) =>
+    (b.textContent || '').includes('Мой Homi'),
+  ),
+  hasSettingsButton: [...document.querySelectorAll('button')].some((b) =>
+    (b.textContent || '').includes('Настройки'),
+  ),
+  hasPhotoNotice: document.body.innerText.includes('ужимается до'),
+  hasNoticeCheckbox: !!document.querySelector('input[type="checkbox"]'),
+}))
+
+// ————— "Don't show again" for the photo notice —————
+let notice = null
+try {
+  await page.locator('input[type="checkbox"]').first().click()
+  await page.waitForTimeout(300)
+  const stored = await page.evaluate(() => {
+    const raw = window.localStorage.getItem('homi-settings')
+    return raw ? JSON.parse(raw) : null
+  })
+  await page.reload({ waitUntil: 'networkidle' })
+  await page.waitForTimeout(2400)
+  const afterReload = await page.evaluate(() => ({
+    hasPhotoNotice: document.body.innerText.includes('ужимается до'),
+    dismissed: JSON.parse(window.localStorage.getItem('homi-settings') || '{}').dismissedNotices ?? null,
+  }))
+  notice = { storedDismissed: stored?.dismissedNotices ?? null, afterReload }
+} catch (error) {
+  notice = { error: String(error) }
+}
+
+await page.waitForTimeout(8000)
 
 // Close the main menu so the screenshot shows the room.
 await page.evaluate(() => window.__rum?.settings?.getState?.().setMenuOpen?.(false))
@@ -144,6 +185,15 @@ try {
       musicBusGain: +window.__rum.audio.musicBus?.gain.value.toFixed(3),
     }))),
   }
+  // mute must silence the master bus
+  audio.mute = await page.evaluate(() => {
+    const engine = window.__rum.audio
+    engine.setMuted(true)
+    const mutedGain = engine.master?.gain.value ?? null
+    engine.setMuted(false)
+    const unmutedGain = engine.master?.gain.value ?? null
+    return { mutedGain, unmutedGain }
+  })
   await page.evaluate(() => {
     window.__rum.audio.setMusic(false)
     window.__rum.audio.setSceneObjects({ fireplace: false, cauldron: false })
@@ -255,6 +305,10 @@ const report = [
   '=== RECOLOUR ===',
   '```json',
   JSON.stringify(recolour),
+  '```',
+  '=== SPLASH / MENU ===',
+  '```json',
+  JSON.stringify({ splash, menu, notice }, null, 2),
   '```',
   '=== ARTWORK ===',
   '```json',

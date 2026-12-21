@@ -246,60 +246,25 @@ canvas {
   margin-top: -2px;
 }
 
-/* ————— Homi main-menu plaque animation ————— */
-@keyframes homi-tilt {
-  0% {
-    transform: rotate(0deg) translateY(0);
-  }
-  25% {
-    transform: rotate(9deg) translateY(6px);
-  }
-  55% {
-    transform: rotate(-5deg) translateY(-3px);
-  }
-  80% {
-    transform: rotate(2deg) translateY(1px);
-  }
-  100% {
-    transform: rotate(0deg) translateY(0);
-  }
-}
-
-.homi-tilting {
-  animation: homi-tilt 1.5s cubic-bezier(0.34, 1.2, 0.4, 1) both;
-  transform-origin: 22% 88%; /* the left corner stays "held" while the right drops */
-}
-
-.homi-settled {
-  animation: homi-settle 0.5s ease-out both;
-}
-
-@keyframes homi-settle {
+/* ————— Homi splash / main screen — static, only a gentle fade-in ————— */
+@keyframes homi-fade-in {
   from {
-    transform: rotate(2deg);
+    opacity: 0;
+    transform: scale(0.975);
   }
   to {
-    transform: rotate(0deg);
+    opacity: 1;
+    transform: none;
   }
 }
 
-@keyframes homi-pin-drop {
-  0% {
-    opacity: 0;
-    transform: translate(14px, -22px) scale(0.6);
-  }
-  60% {
-    opacity: 1;
-    transform: translate(-2px, 3px) scale(1.12);
-  }
-  100% {
-    opacity: 1;
-    transform: translate(0, 0) scale(1);
-  }
+.homi-fade {
+  animation: homi-fade-in 260ms ease-out both;
 }
 
+/* The red pin stays on the corner, but it never flies in. */
 .homi-pin {
-  animation: homi-pin-drop 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  box-shadow: 0 6px 18px rgba(126, 31, 43, 0.55);
 }
 
 /* Settings modal + range inputs */

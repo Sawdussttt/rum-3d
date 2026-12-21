@@ -12,12 +12,16 @@ import {
   Save,
   SlidersHorizontal,
   Undo2,
+  Volume2,
+  VolumeX,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { presetById, roomPresets } from '../data/presets'
 import { serializeRoom, useRoomStore } from '../store/useRoomStore'
 import { useSettingsStore } from '../store/useSettingsStore'
 import { useUIStore } from '../store/useUIStore'
+import { audioEngine } from '../audio/audioEngine'
+import { persistSettings } from '../store/useSettingsStore'
 import { presetName, useT } from '../i18n'
 import { resetCamera } from '../three/CameraRig'
 import { HomiIcon } from './HomiLogo'
@@ -153,6 +157,8 @@ export function TopBar() {
   const t = useT()
   const language = useSettingsStore((state) => state.language)
   const setMenuOpen = useSettingsStore((state) => state.setMenuOpen)
+  const muted = useSettingsStore((state) => state.muted)
+  const setMuted = useSettingsStore((state) => state.setMuted)
   const [settingsOpen, setSettingsOpen] = useState(false)
 
   const saveProject = () => {
@@ -230,6 +236,19 @@ export function TopBar() {
           onClick={() => setMenuOpen(true)}
         >
           <Home size={15} />
+        </button>
+        <button
+          type="button"
+          className={`icon-btn ${muted ? 'text-muted/70' : ''}`}
+          title={muted ? t('topbar.unmute') : t('topbar.mute')}
+          onClick={() => {
+            audioEngine.ensureRunning()
+            setMuted(!muted)
+            audioEngine.setMuted(!muted)
+            persistSettings(useSettingsStore.getState())
+          }}
+        >
+          {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
         </button>
         <button
           type="button"

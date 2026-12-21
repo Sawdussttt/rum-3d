@@ -23,6 +23,14 @@ export interface SettingsStore {
   menuOpen: boolean
   setMenuOpen: (open: boolean) => void
 
+  /** One global mute for music + room sounds (top-bar button). */
+  muted: boolean
+  setMuted: (muted: boolean) => void
+
+  /** "Don't ask again" flags, keyed by notice id (e.g. `photo-compress`). */
+  dismissedNotices: Record<string, boolean>
+  setNoticeDismissed: (id: string, dismissed: boolean) => void
+
   /** Splash animation already seen in this session. */
   splashDone: boolean
   setSplashDone: (done: boolean) => void
@@ -41,6 +49,11 @@ function loadInitial(): Partial<SettingsStore> {
       musicVolume: typeof parsed.musicVolume === 'number' ? parsed.musicVolume : 0.5,
       soundsOn: typeof parsed.soundsOn === 'boolean' ? parsed.soundsOn : true,
       soundsVolume: typeof parsed.soundsVolume === 'number' ? parsed.soundsVolume : 0.6,
+      muted: typeof parsed.muted === 'boolean' ? parsed.muted : false,
+      dismissedNotices:
+        parsed.dismissedNotices && typeof parsed.dismissedNotices === 'object'
+          ? (parsed.dismissedNotices as Record<string, boolean>)
+          : {},
     }
   } catch {
     return {}
@@ -67,6 +80,13 @@ export const useSettingsStore = create<SettingsStore>()((set) => ({
   splashDone: false,
   setSplashDone: (splashDone) => set({ splashDone }),
 
+  muted: false,
+  setMuted: (muted) => set({ muted }),
+
+  dismissedNotices: {},
+  setNoticeDismissed: (id, dismissed) =>
+    set((state) => ({ dismissedNotices: { ...state.dismissedNotices, [id]: dismissed } })),
+
   ...loadInitial(),
 }))
 
@@ -81,6 +101,8 @@ export function persistSettings(state: SettingsStore) {
         musicVolume: state.musicVolume,
         soundsOn: state.soundsOn,
         soundsVolume: state.soundsVolume,
+        muted: state.muted,
+        dismissedNotices: state.dismissedNotices,
       }),
     )
   } catch {

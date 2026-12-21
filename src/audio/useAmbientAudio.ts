@@ -16,19 +16,26 @@ export function useAmbientAudio() {
     state.objects.some((object) => object.type === 'cauldron'),
   )
 
+  const soundsOn = useSettingsStore((state) => state.soundsOn)
+
   useEffect(() => {
     audioEngine.setSceneObjects({
-      fireplace: hasFireplace && fireplaceLit,
-      cauldron: hasCauldron,
+      fireplace: hasFireplace && fireplaceLit && soundsOn,
+      cauldron: hasCauldron && soundsOn,
     })
-  }, [hasFireplace, fireplaceLit, hasCauldron])
+  }, [hasFireplace, fireplaceLit, hasCauldron, soundsOn])
 
   // Keep the global ambience switches in sync.
-  const soundsOn = useSettingsStore((state) => state.soundsOn)
   const soundsVolume = useSettingsStore((state) => state.soundsVolume)
   useEffect(() => {
     audioEngine.setSounds(soundsOn, soundsVolume)
   }, [soundsOn, soundsVolume])
+
+  // Global mute from the top bar.
+  const muted = useSettingsStore((state) => state.muted)
+  useEffect(() => {
+    audioEngine.setMuted(muted)
+  }, [muted])
 
   // Stop everything when the tab is hidden / the app unmounts.
   useEffect(() => {

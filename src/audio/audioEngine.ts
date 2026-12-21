@@ -2,9 +2,15 @@
  * Procedural audio — no external files, everything is synthesised with the
  * Web Audio API (the app must stay fully offline).
  *
- *   • music():  a slow, warm ambient loop (soft pad + sparse melody)
- *   • fireplace(): filtered noise + random crackle pops
- *   • cauldron(): low bubbling (detuned oscillators + noise)
+ *   • music():    a slow, warm ambient loop (soft pad + sparse melody)
+ *   • fireplace(): brown-noise flame rumble + random filtered noise crackles
+ *   • cauldron():  low sine "bubbles" + a quiet filtered hiss
+ *
+ * Design notes (the "space blaster" bug):
+ *   - the fireplace never uses an OscillatorNode; its crackles are short
+ *     filtered NOISE bursts, so there is no high-frequency sweep or beep;
+ *   - the cauldron's bubbles are low (90–240 Hz) and glide only slightly
+ *     upward through a lowpass, which reads as a dull "blub", not a "pew".
  *
  * Browsers require a user gesture before audio can start, so `ensureRunning`
  * is only called from the settings / main-menu buttons.
@@ -14,7 +20,15 @@ type AudioContextConstructor = typeof AudioContext
 
 function getContextClass(): AudioContextConstructor | null {
   if (typeof window === 'undefined') return null
-  return window.AudioContext ?? (window as unknown as { webkitAudioContext?: AudioContextConstructor }).webkitAudioContext ?? null
+  return (
+    window.AudioContext ??
+    (window as unknown as { webkitAudioContext?: AudioContextConstructor }).webkitAudioContext ??
+    null
+  )
+}
+
+interface LoopHandle {
+  stop: () => void
 }
 
 class AudioEngine {
@@ -29,9 +43,16 @@ class AudioEngine {
 
   private soundsOn = true
   private soundsVolume = 0.6
+  private muted = false
 
-  private fireplaceNodes: { stop: () => void } | null = null
-  private cauldronNodes: { stop: () => void } | null = null
+  private fireplaceNodes: LoopHandle | null = null
+  private cauldronNodes: LoopHandle | null = null
+  /** Guards the recursive random timers against stale generations. */
+  private loopGeneration = 0
+
+  /** Shared noise buffers — generated once and reused by every loop. */
+  private whiteNoise: AudioBuffer | null = null
+  private brownNoise: AudioBuffer | null = null
 
   /** Create (or resume) the context. Must be triggered by a user gesture. */
   ensureRunning() {
@@ -41,7 +62,7 @@ class AudioEngine {
       try {
         this.ctx = new Ctor()
         this.master = this.ctx.createGain()
-        this.master.gain.value = 0.9
+        this.master.gain.value = this.muted ? 0 : 0.9
         this.master.connect(this.ctx.destination)
 
         this.musicBus = this.ctx.createGain()
@@ -51,6 +72,9 @@ class AudioEngine {
         this.soundsBus = this.ctx.createGain()
         this.soundsBus.gain.value = this.soundsOn ? this.soundsVolume : 0
         this.soundsBus.connect(this.master)
+
+        this.whiteNoise = this.makeWhiteNoise(2)
+        this.brownNoise = this.makeBrownNoise(4)
       } catch {
         return false
       }
@@ -59,7 +83,100 @@ class AudioEngine {
     return true
   }
 
-  // ---------------------------------------------------------------- music ---
+  // ------------------------------------------------------------- buffers ---
+
+  private makeWhiteNoise(seconds: number): AudioBuffer | null {
+    if (!this.ctx) return null
+    const length = Math.floor(this.ctx.sampleRate * seconds)
+    const buffer = this.ctx.createBuffer(1, length, this.ctx.sampleRate)
+    const data = buffer.getChannelData(0)
+    for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1
+    return buffer
+  }
+
+  /** Brown-ish noise: integrated white noise, soft and rumbling. */
+  private makeBrownNoise(seconds: number): AudioBuffer | null {
+    if (!this.ctx) return null
+    const length = Math.floor(this.ctx.sampleRate * seconds)
+    const buffer = this.ctx.createBuffer(1, length, this.ctx.sampleRate)
+    const data = buffer.getChannelData(0)
+    let last = 0
+    for (let i = 0; i < length; i++) {
+      const white = Math.random() * 2 - 1
+      last = (last + 0.02 * white) / 1.02
+      data[i] = last * 3.5
+    }
+    return buffer
+  }
+
+  // ------------------------------------------------------------- helpers ---
+
+  /** A short noise burst through a bandpass — used for crackles. */
+  private noiseBurst(options: {
+    at: number
+    duration: number
+    gain: number
+    frequency: number
+    q?: number
+    playbackRate?: number
+  }) {
+    if (!this.ctx || !this.soundsBus || !this.whiteNoise) return
+    const { at, duration, gain, frequency, q = 1.1, playbackRate = 1 } = options
+    const source = this.ctx.createBufferSource()
+    source.buffer = this.whiteNoise
+    source.playbackRate.value = playbackRate
+
+    const band = this.ctx.createBiquadFilter()
+    band.type = 'bandpass'
+    band.frequency.value = frequency
+    band.Q.value = q
+
+    const envelope = this.ctx.createGain()
+    envelope.gain.setValueAtTime(0.0001, at)
+    // fast attack, exponential decay — no linear ramps, no whistle
+    envelope.gain.exponentialRampToValueAtTime(Math.max(gain, 0.0002), at + 0.004)
+    envelope.gain.exponentialRampToValueAtTime(0.0001, at + duration)
+
+    source.connect(band)
+    band.connect(envelope)
+    envelope.connect(this.soundsBus)
+    source.start(at)
+    source.stop(at + duration + 0.02)
+  }
+
+  /** Schedule the next crackle, with random gaps and occasional pauses. */
+  private scheduleCrackle(generation: number) {
+    if (!this.fireplaceNodes || generation !== this.loopGeneration) return
+    const pause = Math.random() < 0.18
+    const delay = pause ? 500 + Math.random() * 500 : 60 + Math.random() * 340
+    window.setTimeout(() => {
+      if (!this.fireplaceNodes || generation !== this.loopGeneration) return
+      const at = (this.ctx?.currentTime ?? 0) + 0.01
+      // occasional louder soft "click" — low-mid band, never a whistle
+      if (Math.random() < 0.08) {
+        this.noiseBurst({
+          at,
+          duration: 0.05 + Math.random() * 0.03,
+          gain: 0.1 + Math.random() * 0.06,
+          frequency: 300 + Math.random() * 500,
+          q: 0.8,
+          playbackRate: 0.7,
+        })
+      } else {
+        this.noiseBurst({
+          at,
+          duration: 0.01 + Math.random() * 0.03,
+          gain: 0.04 + Math.random() * 0.09,
+          frequency: 1200 + Math.random() * 3300,
+          q: 1.2,
+          playbackRate: 0.85 + Math.random() * 0.5,
+        })
+      }
+      this.scheduleCrackle(generation)
+    }, delay)
+  }
+
+  // --------------------------------------------------------------- music ---
 
   setMusic(on: boolean, volume = this.musicVolume) {
     this.musicOn = on
@@ -97,7 +214,6 @@ class AudioEngine {
       if (!this.ctx || !this.musicBus) return
       const now = this.ctx.currentTime + 0.05
       const chord = chords[bar % chords.length]
-      // pad
       chord.forEach((freq, index) => {
         this.tone(freq, now, barLength * 1.05, {
           type: index % 2 === 0 ? 'triangle' : 'sine',
@@ -106,7 +222,6 @@ class AudioEngine {
           detune: index === 0 ? 0 : (index - 1.5) * 4,
         })
       })
-      // sparse melody on top
       const melody = [chord[2], chord[3], chord[1], chord[2], chord[3], chord[2]]
       melody.forEach((freq, index) => {
         const at = now + index * (barLength / melody.length)
@@ -147,6 +262,15 @@ class AudioEngine {
     osc.stop(at + duration + 0.1)
   }
 
+  // -------------------------------------------------------------- mute -----
+
+  setMuted(muted: boolean) {
+    this.muted = muted
+    if (this.ctx && this.master) {
+      this.master.gain.setTargetAtTime(muted ? 0 : 0.9, this.ctx.currentTime, 0.05)
+    }
+  }
+
   // --------------------------------------------------------------- sounds ---
 
   setSounds(on: boolean, volume = this.soundsVolume) {
@@ -172,148 +296,154 @@ class AudioEngine {
     else this.stopCauldron()
   }
 
-  /** Brown-ish noise buffer shared by the loops. */
-  private noiseBuffer(seconds: number): AudioBuffer | null {
-    if (!this.ctx) return null
-    const length = Math.floor(this.ctx.sampleRate * seconds)
-    const buffer = this.ctx.createBuffer(1, length, this.ctx.sampleRate)
-    const data = buffer.getChannelData(0)
-    let last = 0
-    for (let i = 0; i < length; i++) {
-      const white = Math.random() * 2 - 1
-      last = (last + 0.02 * white) / 1.02
-      data[i] = last * 3.5
-    }
-    return buffer
-  }
+  // ------------------------------------------------------------ fireplace ---
 
   private startFireplace() {
     if (!this.ctx || !this.soundsBus || this.fireplaceNodes) return
+    if (!this.brownNoise) return
     const ctx = this.ctx
-    const buffer = this.noiseBuffer(3)
-    if (!buffer) return
 
+    // flame rumble: looping brown noise → lowpass, with a slow breathing LFO
     const source = ctx.createBufferSource()
-    source.buffer = buffer
+    source.buffer = this.brownNoise
     source.loop = true
 
     const lowpass = ctx.createBiquadFilter()
     lowpass.type = 'lowpass'
-    lowpass.frequency.value = 900
-    lowpass.Q.value = 0.6
+    lowpass.frequency.value = 420
+    lowpass.Q.value = 0.5
 
-    const gain = ctx.createGain()
-    gain.gain.value = 0.16
+    const rumble = ctx.createGain()
+    rumble.gain.value = 0.18
+
+    const lfoGain = ctx.createGain()
+    lfoGain.gain.value = 0.05
+    const lfo = ctx.createOscillator()
+    lfo.frequency.value = 0.3
+    lfo.connect(lfoGain)
+    lfoGain.connect(rumble.gain)
+
+    const lfoFilter = ctx.createGain()
+    lfoFilter.gain.value = 120
+    const lfo2 = ctx.createOscillator()
+    lfo2.frequency.value = 0.21
+    lfo2.connect(lfoFilter)
+    lfoFilter.connect(lowpass.frequency)
 
     source.connect(lowpass)
-    lowpass.connect(gain)
-    gain.connect(this.soundsBus)
+    lowpass.connect(rumble)
+    rumble.connect(this.soundsBus)
     source.start()
-
-    // random crackle pops
-    const popTimer = window.setInterval(() => {
-      if (!this.ctx || !this.soundsBus) return
-      if (Math.random() > 0.45) return
-      const at = this.ctx.currentTime
-      const osc = this.ctx.createOscillator()
-      const popGain = this.ctx.createGain()
-      osc.type = 'square'
-      osc.frequency.setValueAtTime(1200 + Math.random() * 900, at)
-      osc.frequency.exponentialRampToValueAtTime(180 + Math.random() * 120, at + 0.05)
-      popGain.gain.setValueAtTime(0.06 + Math.random() * 0.05, at)
-      popGain.gain.exponentialRampToValueAtTime(0.0001, at + 0.09)
-      osc.connect(popGain)
-      popGain.connect(this.soundsBus)
-      osc.start(at)
-      osc.stop(at + 0.12)
-    }, 420)
+    lfo.start()
+    lfo2.start()
 
     this.fireplaceNodes = {
       stop: () => {
-        window.clearInterval(popTimer)
         try {
           source.stop()
+          lfo.stop()
+          lfo2.stop()
         } catch {
           /* already stopped */
         }
-        gain.disconnect()
+        rumble.disconnect()
+        lfoGain.disconnect()
+        lfoFilter.disconnect()
       },
     }
+
+    // random crackles (noise bursts only — no oscillator sweeps)
+    this.scheduleCrackle(this.loopGeneration)
   }
 
   private stopFireplace() {
+    this.loopGeneration += 1
     this.fireplaceNodes?.stop()
     this.fireplaceNodes = null
   }
 
+  // ------------------------------------------------------------- cauldron ---
+
   private startCauldron() {
     if (!this.ctx || !this.soundsBus || this.cauldronNodes) return
     const ctx = this.ctx
-    const buffer = this.noiseBuffer(2)
-    if (!buffer) return
 
-    const source = ctx.createBufferSource()
-    source.buffer = buffer
-    source.loop = true
-    source.playbackRate.value = 0.6
+    // quiet boiling hiss
+    const hiss = ctx.createBufferSource()
+    if (this.whiteNoise) {
+      hiss.buffer = this.whiteNoise
+      hiss.loop = true
+      hiss.playbackRate.value = 0.5
+    }
 
-    const band = ctx.createBiquadFilter()
-    band.type = 'bandpass'
-    band.frequency.value = 260
-    band.Q.value = 3
+    const hissBand = ctx.createBiquadFilter()
+    hissBand.type = 'bandpass'
+    hissBand.frequency.value = 650
+    hissBand.Q.value = 0.7
 
-    const gain = ctx.createGain()
-    gain.gain.value = 0.1
+    const hissGain = ctx.createGain()
+    hissGain.gain.value = 0.022
 
-    // slow wobble so the bubbling feels alive
-    const lfo = ctx.createOscillator()
-    const lfoGain = ctx.createGain()
-    lfo.frequency.value = 0.7
-    lfoGain.gain.value = 90
-    lfo.connect(lfoGain)
-    lfoGain.connect(band.frequency)
-    lfo.start()
+    const hissLfoGain = ctx.createGain()
+    hissLfoGain.gain.value = 0.012
+    const hissLfo = ctx.createOscillator()
+    hissLfo.frequency.value = 0.6
+    hissLfo.connect(hissLfoGain)
+    hissLfoGain.connect(hissGain.gain)
 
-    source.connect(band)
-    band.connect(gain)
-    gain.connect(this.soundsBus)
-    source.start()
+    hiss.connect(hissBand)
+    hissBand.connect(hissGain)
+    hissGain.connect(this.soundsBus)
+    hiss.start()
+    hissLfo.start()
 
-    // individual bubbles
-    const bubbleTimer = window.setInterval(() => {
+    const generation = this.loopGeneration
+    const scheduleBubble = () => {
+      if (!this.cauldronNodes || generation !== this.loopGeneration) return
       if (!this.ctx || !this.soundsBus) return
-      if (Math.random() > 0.55) return
-      const at = this.ctx.currentTime
+      const at = this.ctx.currentTime + 0.01
+      const start = 90 + Math.random() * 150
       const osc = this.ctx.createOscillator()
-      const bubbleGain = this.ctx.createGain()
-      const start = 90 + Math.random() * 140
-      osc.type = 'sine'
+      const gain = this.ctx.createGain()
+      const lowpass = this.ctx.createBiquadFilter()
+      lowpass.type = 'lowpass'
+      lowpass.frequency.value = 700 + Math.random() * 500
+
+      osc.type = Math.random() < 0.5 ? 'sine' : 'triangle'
       osc.frequency.setValueAtTime(start, at)
-      osc.frequency.exponentialRampToValueAtTime(start * (1.8 + Math.random()), at + 0.12)
-      bubbleGain.gain.setValueAtTime(0.0001, at)
-      bubbleGain.gain.linearRampToValueAtTime(0.05 + Math.random() * 0.04, at + 0.02)
-      bubbleGain.gain.exponentialRampToValueAtTime(0.0001, at + 0.16)
-      osc.connect(bubbleGain)
-      bubbleGain.connect(this.soundsBus)
+      // gentle upward glide over 30–70 ms, then a soft decay: a dull "blub"
+      osc.frequency.exponentialRampToValueAtTime(start * (1.2 + Math.random() * 0.15), at + 0.06)
+      gain.gain.setValueAtTime(0.0001, at)
+      gain.gain.linearRampToValueAtTime(0.05 + Math.random() * 0.04, at + 0.012)
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.16)
+
+      osc.connect(lowpass)
+      lowpass.connect(gain)
+      gain.connect(this.soundsBus)
       osc.start(at)
       osc.stop(at + 0.2)
-    }, 300)
+
+      window.setTimeout(scheduleBubble, 250 + Math.random() * 950)
+    }
+    scheduleBubble()
+
 
     this.cauldronNodes = {
       stop: () => {
-        window.clearInterval(bubbleTimer)
         try {
-          source.stop()
-          lfo.stop()
+          hiss.stop()
+          hissLfo.stop()
         } catch {
           /* already stopped */
         }
-        gain.disconnect()
+        hissGain.disconnect()
+        hissLfoGain.disconnect()
       },
     }
   }
 
   private stopCauldron() {
+    this.loopGeneration += 1
     this.cauldronNodes?.stop()
     this.cauldronNodes = null
   }
