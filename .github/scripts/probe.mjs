@@ -21,7 +21,7 @@ await page.goto(URL, { waitUntil: 'networkidle', timeout: 120000 })
 // ————— Splash (static plaque) → main screen —————
 await page.waitForTimeout(400)
 const splash = await page.evaluate(() => ({
-  hasTagline: document.body.innerText.includes('Homi 3D Room Builder'),
+  hasTagline: document.body.innerText.toLowerCase().includes('homi 3d room builder'),
   hasStartButton: [...document.querySelectorAll('button')].some((b) =>
     (b.textContent || '').includes('Мой Homi'),
   ),
@@ -185,14 +185,36 @@ try {
       musicBusGain: +window.__rum.audio.musicBus?.gain.value.toFixed(3),
     }))),
   }
-  // mute must silence the master bus
-  audio.mute = await page.evaluate(() => {
+  // mute must silence the master bus (setTargetAtTime is asynchronous)
+  audio.mute = await page.evaluate(async () => {
     const engine = window.__rum.audio
     engine.setMuted(true)
+    await new Promise((resolve) => setTimeout(resolve, 250))
     const mutedGain = engine.master?.gain.value ?? null
     engine.setMuted(false)
+    await new Promise((resolve) => setTimeout(resolve, 250))
     const unmutedGain = engine.master?.gain.value ?? null
     return { mutedGain, unmutedGain }
+  })
+
+  // structural check: no high-frequency oscillators (the old "pew-pew" bug)
+  audio.oscillators = await page.evaluate(async () => {
+    const engine = window.__rum.audio
+    const ctx = engine.ctx
+    const frequencies = []
+    engine.setSceneObjects({ fireplace: false, cauldron: false })
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    const original = ctx.createOscillator.bind(ctx)
+    ctx.createOscillator = function wrappedOscillator() {
+      const osc = original()
+      frequencies.push(+(osc.frequency.value.toFixed(1)))
+      return osc
+    }
+    engine.setSceneObjects({ fireplace: true, cauldron: true })
+    await new Promise((resolve) => setTimeout(resolve, 2500))
+    ctx.createOscillator = original
+    engine.setSceneObjects({ fireplace: false, cauldron: false })
+    return { frequencies, maxFrequency: frequencies.length ? Math.max(...frequencies) : 0 }
   })
   await page.evaluate(() => {
     window.__rum.audio.setMusic(false)
