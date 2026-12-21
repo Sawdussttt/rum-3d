@@ -1,14 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Play, Settings as SettingsIcon, Sparkles } from 'lucide-react'
-import { persistSettings, useSettingsStore } from '../store/useSettingsStore'
+import { useSettingsStore } from '../store/useSettingsStore'
 import { audioEngine } from '../audio/audioEngine'
 import { useT } from '../i18n'
-import { HOMI_COLORS, HomiWordmark } from './HomiLogo'
+import { HomiWordmark } from './HomiLogo'
 import { AboutModal } from './AboutModal'
 import { SettingsModal } from './SettingsModal'
-
-/** Notice id for the "your photo is compressed" hint. */
-export const PHOTO_NOTICE_ID = 'photo-compress'
 
 /** How long the static splash plaque stays before the main screen. */
 const SPLASH_MS = 1200
@@ -62,10 +59,6 @@ function MainScreen({ onClose }: { onClose: () => void }) {
   const t = useT()
   const musicOn = useSettingsStore((state) => state.musicOn)
   const musicVolume = useSettingsStore((state) => state.musicVolume)
-  const photoNoticeDismissed = useSettingsStore(
-    (state) => state.dismissedNotices[PHOTO_NOTICE_ID] === true,
-  )
-  const setNoticeDismissed = useSettingsStore((state) => state.setNoticeDismissed)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
 
@@ -120,32 +113,6 @@ function MainScreen({ onClose }: { onClose: () => void }) {
           </button>
         </div>
       </div>
-
-      {!photoNoticeDismissed && (
-        <div className="absolute inset-x-0 bottom-0 flex justify-center pb-5">
-          <div className="mx-4 flex max-w-[520px] items-start gap-2.5 rounded-2xl border border-white/[0.07] bg-shell-900/70 px-3.5 py-2.5 backdrop-blur">
-            <span
-              className="mt-1.5 h-2 w-2 shrink-0 rounded-full"
-              style={{ background: HOMI_COLORS.bow }}
-            />
-            <div className="min-w-0 flex-1">
-              <p className="text-[10.5px] leading-snug text-cream-100/75">{t('menu.photoNotice')}</p>
-              <label className="mt-1.5 flex cursor-pointer items-center gap-2 text-[10px] text-muted transition hover:text-cream-100">
-                <input
-                  type="checkbox"
-                  checked={photoNoticeDismissed}
-                  onChange={(event) => {
-                    setNoticeDismissed(PHOTO_NOTICE_ID, event.target.checked)
-                    persistSettings(useSettingsStore.getState())
-                  }}
-                  className="h-3 w-3 accent-[#e5ab6e]"
-                />
-                {t('menu.hideNotice')}
-              </label>
-            </div>
-          </div>
-        </div>
-      )}
 
       <button
         type="button"

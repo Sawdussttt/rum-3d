@@ -13,8 +13,6 @@ const dict = {
     'menu.settings': 'Настройки',
     'menu.back': 'Вернуться в комнату',
     'menu.about': 'О программе',
-    'menu.photoNotice': 'Своя фотография ужимается до ~480 px, чтобы не грузить сцену.',
-    'menu.hideNotice': 'Больше не показывать',
     'settings.title': 'Настройки',
     'settings.audio': 'Звук',
     'settings.muted': 'Без звука',
@@ -49,8 +47,20 @@ const dict = {
     'artwork.title': 'Картина',
     'artwork.variations': 'Варианты',
     'artwork.upload': 'Загрузить своё',
+    'artwork.readError': 'Не получилось прочитать изображение',
+    'artwork.added': 'Фотография добавлена в рамку',
     'artwork.reset': 'Сбросить',
     'artwork.hint': 'Своя фотография ужимается до ~480 px, чтобы не грузить сцену.',
+    'photo.warning.title': 'Сжатие фотографии',
+    'photo.warning.text': 'Своя фотография ужимается до ~480 px, чтобы не грузить сцену.',
+    'photo.warning.hide': 'Больше не показывать',
+    'photo.warning.cancel': 'Отмена',
+    'photo.warning.continue': 'Продолжить',
+    'cropper.title': 'Обрезка фотографии',
+    'cropper.hint': 'Перетаскивайте рамок обрезки по фото. Обрезка сохранит пропорции картины.',
+    'cropper.size': 'Результат — до {edge} px по большей стороне.',
+    'cropper.cancel': 'Отмена',
+    'cropper.apply': 'Применить',
     'lighting.title': 'Освещение',
     'common.on': 'Вкл',
     'common.off': 'Выкл',
@@ -63,8 +73,6 @@ const dict = {
     'menu.settings': 'Settings',
     'menu.back': 'Back to the room',
     'menu.about': 'About',
-    'menu.photoNotice': 'Your photo is downscaled to ~480 px to keep the scene light.',
-    'menu.hideNotice': "Don't show again",
     'settings.title': 'Settings',
     'settings.audio': 'Sound',
     'settings.muted': 'Muted',
@@ -99,8 +107,20 @@ const dict = {
     'artwork.title': 'Artwork',
     'artwork.variations': 'Variations',
     'artwork.upload': 'Upload your own',
+    'artwork.readError': 'Could not read that image',
+    'artwork.added': 'Photo added to the frame',
     'artwork.reset': 'Reset',
     'artwork.hint': 'Your photo is downscaled to ~480 px to keep the scene light.',
+    'photo.warning.title': 'Photo compression',
+    'photo.warning.text': 'Your photo is downscaled to ~480 px to keep the scene light.',
+    'photo.warning.hide': "Don't show again",
+    'photo.warning.cancel': 'Cancel',
+    'photo.warning.continue': 'Continue',
+    'cropper.title': 'Crop photo',
+    'cropper.hint': 'Drag the crop box over the photo. The crop keeps the painting aspect ratio.',
+    'cropper.size': 'Result is up to {edge} px on the long edge.',
+    'cropper.cancel': 'Cancel',
+    'cropper.apply': 'Apply',
     'lighting.title': 'Lighting',
     'common.on': 'On',
     'common.off': 'Off',
@@ -196,12 +216,22 @@ export function presetName(language: 'ru' | 'en', id: string, fallback: string):
   return fallback
 }
 
-export function translate(language: 'ru' | 'en', key: TranslationKey): string {
-  return dict[language][key] ?? dict.ru[key] ?? key
+export function translate(
+  language: 'ru' | 'en',
+  key: TranslationKey,
+  vars?: Record<string, string | number>,
+): string {
+  const template: string = dict[language][key] ?? dict.ru[key] ?? key
+  if (!vars) return template
+  let text = template
+  for (const [name, value] of Object.entries(vars)) {
+    text = text.replace(new RegExp(`\\{${name}\\}`, 'g'), String(value))
+  }
+  return text
 }
 
 /** Reactive translator bound to the current language. */
 export function useT() {
   const language = useSettingsStore((state) => state.language)
-  return (key: TranslationKey) => translate(language, key)
+  return (key: TranslationKey, vars?: Record<string, string | number>) => translate(language, key, vars)
 }

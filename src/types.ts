@@ -122,6 +122,8 @@ export interface ObjectPartDef {
   defaultTextureId?: string | null
   /** built-in picture design shown on this part (paintings) */
   defaultArtworkId?: string | null
+  /** aspect ratio (w/h) of the picture area, used by the photo cropper */
+  artworkAspect?: number
 }
 
 export interface CatalogItem {

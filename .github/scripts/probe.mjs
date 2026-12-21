@@ -34,29 +34,10 @@ const menu = await page.evaluate(() => ({
   hasSettingsButton: [...document.querySelectorAll('button')].some((b) =>
     (b.textContent || '').includes('Настройки'),
   ),
+  // the main screen must not mention photo compression at all
   hasPhotoNotice: document.body.innerText.includes('ужимается до'),
   hasNoticeCheckbox: !!document.querySelector('input[type="checkbox"]'),
 }))
-
-// ————— "Don't show again" for the photo notice —————
-let notice = null
-try {
-  await page.locator('input[type="checkbox"]').first().click()
-  await page.waitForTimeout(300)
-  const stored = await page.evaluate(() => {
-    const raw = window.localStorage.getItem('homi-settings')
-    return raw ? JSON.parse(raw) : null
-  })
-  await page.reload({ waitUntil: 'networkidle' })
-  await page.waitForTimeout(2400)
-  const afterReload = await page.evaluate(() => ({
-    hasPhotoNotice: document.body.innerText.includes('ужимается до'),
-    dismissed: JSON.parse(window.localStorage.getItem('homi-settings') || '{}').dismissedNotices ?? null,
-  }))
-  notice = { storedDismissed: stored?.dismissedNotices ?? null, afterReload }
-} catch (error) {
-  notice = { error: String(error) }
-}
 
 await page.waitForTimeout(8000)
 
@@ -253,7 +234,19 @@ try {
   save = { error: String(error) }
 }
 
-// ————— Photo upload: downscale to ≤480 px and keep it in the part style —————
+/** Solid-colour PNG buffer for the upload tests. */
+function makeSolidPng(width, height, [r, g, b]) {
+  const png = new PNG({ width, height })
+  for (let i = 0; i < png.data.length; i += 4) {
+    png.data[i] = r
+    png.data[i + 1] = g
+    png.data[i + 2] = b
+    png.data[i + 3] = 255
+  }
+  return PNG.sync.write(png)
+}
+
+// ————— Photo upload: warning (with "don't show again") → cropper → apply —————
 let photo = null
 try {
   // select the painting so the inspector shows the artwork picker
@@ -263,32 +256,120 @@ try {
     if (painting) state.selectObject(painting.id)
   })
   await page.waitForTimeout(500)
-  // 900×600 solid image → must come back ≤ 480 px on the long edge
-  const png = new PNG({ width: 900, height: 600 })
-  for (let i = 0; i < png.data.length; i += 4) {
-    png.data[i] = 120
-    png.data[i + 1] = 80
-    png.data[i + 2] = 60
-    png.data[i + 3] = 255
-  }
-  const buffer = PNG.sync.write(png)
+
+  // 900×600 solid image
+  const buffer = makeSolidPng(900, 600, [120, 80, 60])
   const input = page.locator('input[type="file"][accept="image/*"]')
   await input.setInputFiles({ name: 'probe-photo.png', mimeType: 'image/png', buffer })
-  await page.waitForTimeout(2500)
-  photo = await page.evaluate(async () => {
-    const painting = window.__rum.store.getState().objects.find((o) => o.type === 'painting')
-    const dataUrl = painting?.parts.canvas?.photo ?? null
-    if (!dataUrl) return { photo: null }
-    const size = await new Promise((resolve) => {
-      const image = new Image()
-      image.onload = () => resolve({ width: image.naturalWidth, height: image.naturalHeight })
-      image.onerror = () => resolve(null)
-      image.src = dataUrl
-    })
-    return { photoBytes: dataUrl.length, size }
+  await page.waitForTimeout(600)
+
+  // 1) the compression warning must appear, with its checkbox
+  const warning = await page.evaluate(() => ({
+    text: document.body.innerText.includes('ужимается до'),
+    checkboxes: document.querySelectorAll('input[type="checkbox"]').length,
+    continueButton: [...document.querySelectorAll('button')].some((b) =>
+      (b.textContent || '').includes('Продолжить'),
+    ),
+  }))
+
+  // 2) dismiss it permanently, then continue → cropper
+  await page.locator('input[type="checkbox"]').last().click()
+  await page.getByRole('button', { name: 'Продолжить' }).click()
+  await page.waitForTimeout(900)
+  const flag = await page.evaluate(() => window.localStorage.getItem('homi_hide_photo_notice'))
+
+  // 3) cropper: box must keep the frame aspect (0.9 / 0.67) and start centred
+  const cropper = await page.evaluate(() => {
+    const frame = [...document.querySelectorAll('div')].find((d) => d.style.cursor === 'grab')
+    if (!frame) return { found: false }
+    const img = frame.querySelector('img')
+    const box = [...frame.querySelectorAll('div')].find((d) => d.style.boxShadow)
+    const imageRect = img.getBoundingClientRect()
+    const boxRect = box.getBoundingClientRect()
+    return {
+      found: true,
+      aspect: +(boxRect.width / boxRect.height).toFixed(3),
+      expectedAspect: +(0.9 / 0.67).toFixed(3),
+      boxInsideImage:
+        boxRect.left >= imageRect.left - 1 &&
+        boxRect.top >= imageRect.top - 1 &&
+        boxRect.right <= imageRect.right + 1 &&
+        boxRect.bottom <= imageRect.bottom + 1,
+      image: { width: img.naturalWidth, height: img.naturalHeight },
+    }
   })
+
+  // 4) drag the box far outside the photo — it must clamp inside
+  let clamp = null
+  if (cropper.found) {
+    const frame = page.locator('div[style*="cursor: grab"]').first()
+    const bounds = await frame.boundingBox()
+    await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(bounds.x + bounds.width + 120, bounds.y + bounds.height + 120, { steps: 6 })
+    await page.mouse.up()
+    await page.waitForTimeout(300)
+    clamp = await page.evaluate(() => {
+      const frame = [...document.querySelectorAll('div')].find((d) => d.style.cursor === 'grab')
+      const img = frame.querySelector('img')
+      const box = [...frame.querySelectorAll('div')].find((d) => d.style.boxShadow)
+      const imageRect = img.getBoundingClientRect()
+      const boxRect = box.getBoundingClientRect()
+      return {
+        boxInsideImage:
+          boxRect.left >= imageRect.left - 1 &&
+          boxRect.top >= imageRect.top - 1 &&
+          boxRect.right <= imageRect.right + 1 &&
+          boxRect.bottom <= imageRect.bottom + 1,
+      }
+    })
+  }
+
+  // 5) apply
+  await page.getByRole('button', { name: 'Применить' }).click()
+  await page.waitForTimeout(2500)
+
+  photo = {
+    warning,
+    flag,
+    cropper,
+    clamp,
+    result: await page.evaluate(async () => {
+      const painting = window.__rum.store.getState().objects.find((o) => o.type === 'painting')
+      const dataUrl = painting?.parts.canvas?.photo ?? null
+      if (!dataUrl) return { photo: null }
+      const size = await new Promise((resolve) => {
+        const image = new Image()
+        image.onload = () => resolve({ width: image.naturalWidth, height: image.naturalHeight })
+        image.onerror = () => resolve(null)
+        image.src = dataUrl
+      })
+      return { photoBytes: dataUrl.length, size }
+    }),
+  }
 } catch (error) {
   photo = { error: String(error) }
+}
+
+// 6) second upload must NOT warn again (flag persisted)
+try {
+  const input = page.locator('input[type="file"][accept="image/*"]')
+  await input.setInputFiles({
+    name: 'probe-photo-2.png',
+    mimeType: 'image/png',
+    buffer: makeSolidPng(800, 800, [60, 120, 90]),
+  })
+  await page.waitForTimeout(800)
+  const secondWarning = await page.evaluate(() => ({
+    text: document.body.innerText.includes('ужимается до'),
+    cropperOpen: !!document.querySelector('div[style*="cursor: grab"]') ||
+      [...document.querySelectorAll('div')].some((d) => d.style.cursor === 'grab'),
+  }))
+  photo = { ...photo, secondWarning }
+  // close the cropper left open by the second upload
+  await page.getByRole('button', { name: 'Отмена' }).first().click().catch(() => {})
+} catch (error) {
+  photo = { ...photo, secondWarningError: String(error) }
 }
 
 const shot = `/tmp/probe-${Date.now()}.png`
@@ -336,7 +417,7 @@ const report = [
   '```',
   '=== SPLASH / MENU ===',
   '```json',
-  JSON.stringify({ splash, menu, notice }, null, 2),
+  JSON.stringify({ splash, menu }, null, 2),
   '```',
   '=== ARTWORK ===',
   '```json',
