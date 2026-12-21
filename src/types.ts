@@ -6,6 +6,8 @@
  * neutral (grayscale) seamless texture that modulates the color in the shader.
  */
 
+import type { CategoryId, ZoneId } from './data/taxonomy'
+
 export type BlendMode = 'normal' | 'multiply' | 'overlay' | 'softlight' | 'luminosity'
 
 export interface TextureSettings {
@@ -129,10 +131,21 @@ export interface ObjectPartDef {
 export interface CatalogItem {
   type: string
   name: string
+  /** legacy single category, kept for the old inspector filters */
   category: 'architecture' | 'furniture' | 'decor'
   description: string
   mount: 'floor' | 'wall'
   parts: ObjectPartDef[]
+  /**
+   * Room zones this item belongs to (layer 1 of the catalog).
+   * Filled in by `applyTaxonomy` at module load; optional so the raw catalog
+   * literals stay terse.
+   */
+  zones?: ZoneId[]
+  /** item categories inside a zone (layer 2 of the catalog) */
+  categories?: CategoryId[]
+  /** extra search aliases (EN + RU), lowercase */
+  aliases?: string[]
 }
 
 export interface RoomPreset {

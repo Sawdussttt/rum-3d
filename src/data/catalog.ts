@@ -1,4 +1,6 @@
 import type { CatalogItem } from '../types'
+import { extraCatalog } from './catalogExtra'
+import { applyTaxonomy } from './taxonomy'
 
 /**
  * Object catalog. Every entry declares its sub-meshes ("parts") which can be
@@ -358,6 +360,10 @@ export const catalog: CatalogItem[] = [
     ],
   },
 ]
+
+// Second wave (kitchen, bathroom, office, clutter) + zone/category metadata.
+catalog.push(...extraCatalog)
+applyTaxonomy(catalog)
 
 export const catalogByType = new Map(catalog.map((item) => [item.type, item]))
 

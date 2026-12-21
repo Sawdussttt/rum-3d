@@ -4,6 +4,11 @@ import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing'
 import * as THREE from 'three'
 import { useRoomStore } from '../store/useRoomStore'
 import { audioEngine } from '../audio/audioEngine'
+import { catalog } from '../data/catalog'
+import { palettes } from '../data/palettes'
+import { roomPresets } from '../data/presets'
+import { CATEGORIES, ZONES } from '../data/taxonomy'
+import { modelRegistry } from '../three/models'
 import { useSettingsStore } from '../store/useSettingsStore'
 import { useUIStore } from '../store/useUIStore'
 import { CameraRig } from './CameraRig'
@@ -84,6 +89,14 @@ function DebugBridge() {
       ui: useUIStore,
       settings: useSettingsStore,
       audio: audioEngine,
+      meta: () => ({
+        catalog: catalog.length,
+        presets: roomPresets.length,
+        palettes: palettes.length,
+        models: Object.keys(modelRegistry).length,
+        zones: ZONES.length,
+        categories: CATEGORIES.length,
+      }),
       stats: () => {
         let meshes = 0
         let visibleMeshes = 0

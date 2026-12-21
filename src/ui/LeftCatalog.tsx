@@ -1,18 +1,21 @@
-import { Flower2, Frame, Plus, Sofa, X } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
-import { catalog, categoryLabels } from '../data/catalog'
+import { Plus, Search, X } from 'lucide-react'
+import { useMemo } from 'react'
+import { catalog } from '../data/catalog'
+import {
+  ZONE_CATEGORIES,
+  ZONES,
+  aliasesOf,
+  categoriesOf,
+  categoryLabels,
+  zoneLabels,
+  zonesOf,
+} from '../data/taxonomy'
 import { useRoomStore } from '../store/useRoomStore'
 import { useSettingsStore } from '../store/useSettingsStore'
-import { useUIStore, type CatalogCategory } from '../store/useUIStore'
+import { useUIStore } from '../store/useUIStore'
 import type { SurfaceId } from '../types'
 import { catalogDescription, catalogName, useT } from '../i18n'
-import { iconForType } from './icons'
-
-const CATEGORIES: { id: CatalogCategory; icon: LucideIcon }[] = [
-  { id: 'architecture', icon: Frame },
-  { id: 'furniture', icon: Sofa },
-  { id: 'decor', icon: Flower2 },
-]
+import { categoryIcons, iconForType, zoneIcons } from './icons'
 
 const FLOOR_STYLES = [
   { id: 'parquet', label: 'Паркет', color: '#6B4A2F' },
@@ -66,8 +69,12 @@ function StyleChips({
 }
 
 export function LeftCatalog() {
-  const category = useUIStore((state) => state.catalogCategory)
-  const setCategory = useUIStore((state) => state.setCatalogCategory)
+  const zone = useUIStore((state) => state.zone)
+  const setZone = useUIStore((state) => state.setZone)
+  const subcategory = useUIStore((state) => state.subcategory)
+  const setSubcategory = useUIStore((state) => state.setSubcategory)
+  const search = useUIStore((state) => state.search)
+  const setSearch = useUIStore((state) => state.setSearch)
   const leftOpen = useUIStore((state) => state.leftOpen)
   const setLeftOpen = useUIStore((state) => state.setLeftOpen)
   const addObject = useRoomStore((state) => state.addObject)
@@ -76,7 +83,20 @@ export function LeftCatalog() {
   const language = useSettingsStore((state) => state.language)
   const t = useT()
 
-  const items = catalog.filter((item) => item.category === category)
+  const zoneCategories = ZONE_CATEGORIES[zone]
+
+  const items = useMemo(() => {
+    const query = search.trim().toLowerCase()
+    return catalog.filter((item) => {
+      if (zone !== 'all' && !zonesOf(item).includes(zone)) return false
+      if (subcategory !== 'all' && !categoriesOf(item).includes(subcategory)) return false
+      if (!query) return true
+      return (
+        item.name.toLowerCase().includes(query) ||
+        aliasesOf(item).some((alias) => alias.includes(query))
+      )
+    })
+  }, [zone, subcategory, search])
 
   return (
     <aside
@@ -96,38 +116,76 @@ export function LeftCatalog() {
         </button>
       </div>
 
-      <div className="grid grid-cols-3 gap-1 border-b border-white/[0.055] p-2">
-        {CATEGORIES.map((item) => {
-          const Icon = item.icon
-          const active = category === item.id
+      <div className="border-b border-white/[0.055] p-2">
+        <div className="relative mb-2">
+          <Search size={12} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted" />
+          <input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder={language === 'en' ? 'Search objects' : 'Поиск предметов'}
+            className="w-full rounded-lg border border-white/[0.07] bg-white/[0.03] py-1.5 pl-7 pr-2 text-[11px] text-cream-50 outline-none transition placeholder:text-muted/60 focus:border-ember-400/50"
+          />
+        </div>
+        <div className="grid grid-cols-4 gap-1">
+          {ZONES.map((id) => {
+            const Icon = zoneIcons[id] ?? zoneIcons.all
+            const active = zone === id
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setZone(id)}
+                className={`flex flex-col items-center gap-1 rounded-lg px-1 py-1.5 transition ${
+                  active
+                    ? 'bg-ember-400/12 text-ember-300 ring-1 ring-ember-400/40'
+                    : 'text-muted hover:bg-white/[0.04] hover:text-cream-100'
+                }`}
+              >
+                <Icon size={14} />
+                <span className="text-[8.5px] font-medium leading-tight text-center">
+                  {language === 'en' ? zoneLabels[id].en : zoneLabels[id].ru}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap gap-1 border-b border-white/[0.055] px-2 py-2">
+        <button
+          type="button"
+          onClick={() => setSubcategory('all')}
+          className={`rounded-full px-2 py-1 text-[9.5px] transition ${
+            subcategory === 'all'
+              ? 'bg-ember-400/15 text-ember-300 ring-1 ring-ember-400/40'
+              : 'bg-white/[0.03] text-muted hover:text-cream-100'
+          }`}
+        >
+          {language === 'en' ? 'All' : 'Все'}
+        </button>
+        {zoneCategories.map((id) => {
+          const Icon = categoryIcons[id]
+          const active = subcategory === id
           return (
             <button
-              key={item.id}
+              key={id}
               type="button"
-              onClick={() => setCategory(item.id)}
-              className={`flex flex-col items-center gap-1 rounded-lg px-1 py-2 transition ${
+              onClick={() => setSubcategory(id)}
+              className={`flex items-center gap-1 rounded-full px-2 py-1 text-[9.5px] transition ${
                 active
-                  ? 'bg-ember-400/12 text-ember-300 ring-1 ring-ember-400/40'
-                  : 'text-muted hover:bg-white/[0.04] hover:text-cream-100'
+                  ? 'bg-ember-400/15 text-ember-300 ring-1 ring-ember-400/40'
+                  : 'bg-white/[0.03] text-muted hover:text-cream-100'
               }`}
             >
-              <Icon size={15} />
-              <span className="text-[9px] font-medium">
-                {language === 'en'
-                  ? item.id === 'architecture'
-                    ? 'Architecture'
-                    : item.id === 'furniture'
-                      ? 'Furniture'
-                      : 'Decor'
-                  : categoryLabels[item.id]}
-              </span>
+              <Icon size={10} />
+              {language === 'en' ? categoryLabels[id].en : categoryLabels[id].ru}
             </button>
           )
         })}
       </div>
 
       <div className="scroll-thin flex-1 overflow-y-auto px-3 py-3">
-        {category === 'architecture' && (
+        {zone === 'all' && (
           <div className="mb-4 space-y-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
             <StyleChips title="Пол" items={FLOOR_STYLES} targets={['floor']} />
             <StyleChips title="Стены" items={WALL_STYLES} targets={['wallBack', 'wallLeft']} />
@@ -152,8 +210,16 @@ export function LeftCatalog() {
                 }}
                 className="group flex flex-col gap-1.5 rounded-xl border border-white/[0.06] bg-white/[0.02] p-1.5 text-left transition hover:border-ember-400/40 hover:bg-white/[0.05]"
               >
-                <span className="relative grid h-14 w-full place-items-center rounded-lg bg-gradient-to-br from-white/[0.09] to-white/[0.012] text-cream-100/65 ring-1 ring-inset ring-white/5 transition group-hover:text-ember-300">
-                  <Icon size={20} strokeWidth={1.6} />
+                <span className="relative grid h-14 w-full place-items-center overflow-hidden rounded-lg bg-gradient-to-br from-cream-100 to-cream-200/80 text-shell-700 ring-1 ring-inset ring-white/60 transition group-hover:text-ember-600">
+                  <span
+                    className="pointer-events-none absolute inset-0 opacity-[0.18]"
+                    style={{
+                      backgroundImage:
+                        'linear-gradient(to right, rgba(120,84,52,0.55) 1px, transparent 1px), linear-gradient(to bottom, rgba(120,84,52,0.55) 1px, transparent 1px)',
+                      backgroundSize: '9px 9px',
+                    }}
+                  />
+                  <Icon size={20} strokeWidth={1.6} className="relative" />
                   <Plus
                     size={11}
                     className="absolute right-1.5 top-1.5 text-muted opacity-0 transition group-hover:opacity-100"

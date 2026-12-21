@@ -192,10 +192,7 @@ export function TopBar() {
 
       <div className="flex items-center gap-2.5">
         <HomiIcon size={32} className="shrink-0 drop-shadow-[0_4px_12px_rgba(126,31,43,0.4)]" />
-        <span className="leading-tight">
-          <span className="block font-display text-[15px] tracking-wide text-cream-50">Homi</span>
-          <span className="block text-[9px] uppercase tracking-[0.18em] text-muted">3D room builder</span>
-        </span>
+        <span className="block font-display text-[15px] tracking-wide text-cream-50">Homi</span>
       </div>
 
       <div className="mx-1 hidden h-8 w-px bg-white/10 sm:block" />

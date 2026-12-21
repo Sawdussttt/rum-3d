@@ -198,6 +198,10 @@ export const presetNamesEn: Record<string, string> = {
   vintage: 'Vintage living room',
   japandi: 'Japandi',
   modern: 'Modern living room',
+  detective: 'Vintage detective study',
+  'nordic-kitchen': 'Nordic Wood kitchen',
+  'velora-bathroom': 'Velora bathroom',
+  'kyoto-zen': 'Kyoto zen',
 }
 
 /** Translated catalog item name. */

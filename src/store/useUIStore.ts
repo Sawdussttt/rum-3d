@@ -1,8 +1,9 @@
 import { create } from 'zustand'
-import type { CatalogItem } from '../types'
+import type { CategoryId, ZoneId } from '../data/taxonomy'
 
 export type RightTab = 'inspector' | 'palettes' | 'textures' | 'lighting'
-export type CatalogCategory = CatalogItem['category']
+/** @deprecated kept for the legacy inspector chips */
+export type CatalogCategory = CategoryId
 
 export interface Toast {
   id: number
@@ -17,6 +18,15 @@ interface UIStore {
   setRightTab: (tab: RightTab) => void
   catalogCategory: CatalogCategory
   setCatalogCategory: (category: CatalogCategory) => void
+  /** layer 1 of the catalog — room zone */
+  zone: ZoneId
+  setZone: (zone: ZoneId) => void
+  /** layer 2 of the catalog — category inside the zone */
+  subcategory: CategoryId | 'all'
+  setSubcategory: (category: CategoryId | 'all') => void
+  /** free-text search across RU/EN names and aliases */
+  search: string
+  setSearch: (value: string) => void
   leftOpen: boolean
   rightOpen: boolean
   toggleLeft: () => void
@@ -42,6 +52,12 @@ export const useUIStore = create<UIStore>()((set) => ({
   setRightTab: (tab) => set({ rightTab: tab }),
   catalogCategory: 'furniture',
   setCatalogCategory: (category) => set({ catalogCategory: category }),
+  zone: 'all',
+  setZone: (zone) => set({ zone, subcategory: 'all', search: '' }),
+  subcategory: 'all',
+  setSubcategory: (subcategory) => set({ subcategory }),
+  search: '',
+  setSearch: (search) => set({ search }),
   leftOpen: typeof window === 'undefined' ? true : window.innerWidth >= 1024,
   rightOpen: typeof window === 'undefined' ? true : window.innerWidth >= 1024,
   toggleLeft: () => set((s) => ({ leftOpen: !s.leftOpen })),

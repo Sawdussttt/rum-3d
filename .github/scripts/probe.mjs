@@ -141,6 +141,42 @@ try {
   language = { error: String(error) }
 }
 
+// ————— Two-level catalog: zones → categories + search —————
+let catalogUi = null
+try {
+  const meta = await page.evaluate(() => window.__rum.meta())
+  const before = await page.evaluate(() => document.querySelectorAll('aside .grid button').length)
+  await page.evaluate(() => window.__rum.ui.getState().setZone('kitchen'))
+  await page.waitForTimeout(250)
+  const afterZone = await page.evaluate(() => ({
+    zone: window.__rum.ui.getState().zone,
+    subcategory: window.__rum.ui.getState().subcategory,
+    cards: document.querySelectorAll('aside .grid button').length,
+  }))
+  await page.evaluate(() => window.__rum.ui.getState().setSubcategory('appliances'))
+  await page.waitForTimeout(250)
+  const afterCategory = await page.evaluate(() => ({
+    subcategory: window.__rum.ui.getState().subcategory,
+    cards: document.querySelectorAll('aside .grid button').length,
+    titles: [...document.querySelectorAll('aside .grid button')].slice(0, 8).map((b) => b.textContent.trim()),
+  }))
+  await page.evaluate(() => window.__rum.ui.getState().setSearch('чайник'))
+  await page.waitForTimeout(250)
+  const afterSearch = await page.evaluate(() => ({
+    search: window.__rum.ui.getState().search,
+    cards: document.querySelectorAll('aside .grid button').length,
+    titles: [...document.querySelectorAll('aside .grid button')].map((b) => b.textContent.trim()),
+  }))
+  await page.evaluate(() => {
+    window.__rum.ui.getState().setSearch('')
+    window.__rum.ui.getState().setZone('all')
+    window.__rum.ui.getState().setSubcategory('all')
+  })
+  catalogUi = { meta, before, afterZone, afterCategory, afterSearch }
+} catch (error) {
+  catalogUi = { error: String(error) }
+}
+
 // ————— Audio engine: context starts, loops attach —————
 let audio = null
 try {
@@ -372,6 +408,63 @@ try {
   photo = { ...photo, secondWarningError: String(error) }
 }
 
+// ————— New presets: load, stats, palette apply without scene reset —————
+let presetsProbe = null
+try {
+  const presetIds = ['detective', 'nordic-kitchen', 'velora-bathroom', 'kyoto-zen']
+  const results = []
+  for (const id of presetIds) {
+    await page.evaluate((presetId) => window.__rum.store.getState().loadPreset(presetId), id)
+    await page.waitForTimeout(1200)
+    const entry = await page.evaluate((presetId) => {
+      const state = window.__rum.store.getState()
+      const found = state.objects.every((obj) => {
+        const def = obj.type
+        return typeof def === 'string'
+      })
+      return {
+        id: presetId,
+        presetId: state.presetId,
+        objects: state.objects.length,
+        types: Array.from(new Set(state.objects.map((o) => o.type))),
+        ok: found,
+        stats: window.__rum.stats(),
+      }
+    }, id)
+    results.push(entry)
+  }
+  // palette apply must repaint, not rebuild the scene
+  await page.evaluate(() => window.__rum.store.getState().loadPreset('detective'))
+  await page.waitForTimeout(900)
+  const beforePalette = await page.evaluate(() => ({
+    objects: window.__rum.store.getState().objects.length,
+    ids: window.__rum.store.getState().objects.map((o) => o.id),
+  }))
+  await page.evaluate(() => window.__rum.store.getState().applyPalette('velora-bathroom'))
+  await page.waitForTimeout(900)
+  const afterPalette = await page.evaluate(() => ({
+    objects: window.__rum.store.getState().objects.length,
+    ids: window.__rum.store.getState().objects.map((o) => o.id),
+    wall: window.__rum.store.getState().surfaces.wallBack.color,
+    floor: window.__rum.store.getState().surfaces.floor.color,
+    stats: window.__rum.stats(),
+  }))
+  presetsProbe = {
+    results,
+    palette: {
+      before: beforePalette,
+      after: afterPalette,
+      sameObjects:
+        beforePalette.ids.length === afterPalette.ids.length &&
+        beforePalette.ids.every((id, index) => id === afterPalette.ids[index]),
+    },
+  }
+  await page.evaluate(() => window.__rum.store.getState().loadPreset('vintage'))
+  await page.waitForTimeout(800)
+} catch (error) {
+  presetsProbe = { error: String(error) }
+}
+
 const shot = `/tmp/probe-${Date.now()}.png`
 await page.screenshot({ path: shot })
 
@@ -427,6 +520,10 @@ const report = [
   '```json',
   JSON.stringify(language),
   '```',
+  '=== CATALOG ===',
+  '```json',
+  JSON.stringify(catalogUi, null, 2),
+  '```',
   '=== AUDIO ===',
   '```json',
   JSON.stringify(audio),
@@ -438,6 +535,10 @@ const report = [
   '=== PHOTO ===',
   '```json',
   JSON.stringify(photo),
+  '```',
+  '=== PRESETS ===',
+  '```json',
+  JSON.stringify(presetsProbe, null, 2),
   '```',
   '=== PIXELS ===',
   '```json',

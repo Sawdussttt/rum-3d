@@ -16,6 +16,8 @@ import {
   RugRound,
   Skull,
 } from './decor'
+import { extraModels } from './extras'
+
 
 /** type id from the catalog → procedural model (memoized: no re-render unless props change) */
 export const modelRegistry: Record<string, ComponentType> = {
@@ -49,4 +51,6 @@ export const modelRegistry: Record<string, ComponentType> = {
   cauldron: memo(Cauldron),
   skull: memo(Skull),
   crystals: memo(Crystals),
+
+  ...extraModels,
 }
