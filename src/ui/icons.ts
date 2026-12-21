@@ -157,6 +157,7 @@ export const objectIcons: Record<string, LucideIcon> = {
   'tea-set': Coffee,
   'fruit-bowl': IceCreamBowl,
   'towel-shelf': Layers,
+  'kitchen-sink': Droplets,
 }
 
 /** Zone icons for the layer-1 catalog navigation. */

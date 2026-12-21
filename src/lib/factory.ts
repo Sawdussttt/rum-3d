@@ -236,6 +236,7 @@ export const FOOTPRINTS: Record<string, number> = {
   'tea-set': 0.2,
   'fruit-bowl': 0.16,
   'towel-shelf': 0.4,
+  'kitchen-sink': 0.35,
 }
 
 export function findFreeSpot(occupied: { x: number; z: number; r: number }[], radius: number): { x: number; z: number } {

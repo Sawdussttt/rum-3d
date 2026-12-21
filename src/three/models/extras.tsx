@@ -1382,6 +1382,43 @@ export function TowelShelf() {
   )
 }
 
+
+/** Rectangular white kitchen sink with a chrome mixer — sits on the worktop. */
+export function KitchenSink() {
+  return (
+    <group>
+      {/* rim lip resting on the worktop */}
+      <PRounded part="basin" args={[0.7, 0.035, 0.48]} radius={0.012} position={[0, 0.018, 0.03]} />
+      {/* bowl */}
+      <PRounded part="basin" args={[0.64, 0.14, 0.42]} radius={0.02} position={[0, 0.07, 0.03]} />
+      {/* inner cavity (seen from above) */}
+      <PMesh part="basin" position={[0, 0.085, 0.03]} side={THREE.BackSide}>
+        <boxGeometry args={[0.55, 0.12, 0.33]} />
+      </PMesh>
+      {/* drain */}
+      <PMesh part="tap" position={[0, 0.012, 0.03]} rotation={[-HALF_PI, 0, 0]}>
+        <circleGeometry args={[0.04, 20]} />
+      </PMesh>
+      {/* mixer behind the bowl */}
+      <PMesh part="tap" position={[0, 0.015, -0.24]}>
+        <cylinderGeometry args={[0.035, 0.045, 0.03, 16]} />
+      </PMesh>
+      <PMesh part="tap" position={[0, 0.16, -0.24]}>
+        <cylinderGeometry args={[0.018, 0.022, 0.26, 12]} />
+      </PMesh>
+      <PMesh part="tap" position={[0, 0.29, -0.15]} rotation={[HALF_PI, 0, 0]}>
+        <torusGeometry args={[0.09, 0.016, 8, 20, Math.PI]} />
+      </PMesh>
+      <PMesh part="tap" position={[0, 0.29, -0.06]}>
+        <cylinderGeometry args={[0.016, 0.016, 0.05, 10]} />
+      </PMesh>
+      <PMesh part="tap" position={[0.05, 0.2, -0.24]} rotation={[0, 0, -0.5]}>
+        <capsuleGeometry args={[0.011, 0.09, 4, 8]} />
+      </PMesh>
+    </group>
+  )
+}
+
 export const extraModels: Record<string, unknown> = {
   'rocking-chair': RockingChair,
   pouf: Pouf,
@@ -1448,6 +1485,7 @@ export const extraModels: Record<string, unknown> = {
   'tea-set': TeaSet,
   'fruit-bowl': FruitBowl,
   'towel-shelf': TowelShelf,
+  'kitchen-sink': KitchenSink,
 }
 
 export const extrasCount = Object.keys(extraModels).length

@@ -455,7 +455,7 @@ export const roomPresets: RoomPreset[] = [
           scale: 0.62,
           parts: {
             wool: { color: '#7A2E2E', textureId: 'rug-oriental' },
-            border: { color: '#E2B44F' },
+            border: { color: '#EADFCB' },
           },
         }),
         createSceneObject('desk', {
@@ -641,16 +641,14 @@ export const roomPresets: RoomPreset[] = [
           wall: 'back',
           parts: { carcass: { color: '#C89D66', textureId: 'oak' }, doors: { color: '#D9BE9A', textureId: 'oak' }, handles: { color: '#9EA3A8' } },
         }),
-        createSceneObject('sink-vanity', {
+        createSceneObject('kitchen-sink', {
           id: 'nrd-sink',
-          x: -2.2,
-          z: 0.55,
-          rotation: 90,
+          x: -1.95,
+          y: 0.925,
+          z: -2.18,
           parts: {
-            vanity: { color: '#C89D66', textureId: 'oak' },
             basin: { color: '#F2E9DC' },
             tap: { color: '#9EA3A8' },
-            handles: { color: '#9EA3A8' },
           },
         }),
         createSceneObject('stove', {
@@ -706,19 +704,28 @@ export const roomPresets: RoomPreset[] = [
         // ——— на столешницах ———
         createSceneObject('kettle', {
           id: 'nrd-kettle',
-          x: -1.9,
+          x: -0.85,
           y: 0.925,
-          z: -2.2,
+          z: -2.25,
           parts: { body: { color: '#E8E6E1' }, base: { color: '#262626' }, handle: { color: '#262626' } },
         }),
         createSceneObject('coffee-machine', {
           id: 'nrd-coffee',
-          x: -0.75,
+          x: -0.25,
           y: 0.925,
           z: -2.25,
           parts: { body: { color: '#262626' }, front: { color: '#9EA3A8' }, tray: { color: '#3A3A3A' } },
         }),
-        createSceneObject('spice-jars', { id: 'nrd-spices', x: -2.2, y: 0.925, z: -1.5, scale: 0.9, rotation: 90 }),
+        createSceneObject('spice-jars', { id: 'nrd-spices', x: -2.2, y: 0.925, z: -1.9, scale: 0.9, rotation: 90 }),
+        createSceneObject('cutting-board', { id: 'nrd-board-left', x: -2.2, y: 0.925, z: -1.15, rotation: 90 }),
+        createSceneObject('plant-pot', {
+          id: 'nrd-herb-left',
+          x: -2.2,
+          y: 0.925,
+          z: -0.55,
+          scale: 0.8,
+          parts: { pot: { color: '#4E7A51', textureId: 'concrete' }, leaves: { color: '#5B7056' } },
+        }),
         // ——— открытые полки на стене ———
         createSceneObject('wall-shelf', {
           id: 'nrd-shelf-1',
@@ -744,7 +751,7 @@ export const roomPresets: RoomPreset[] = [
         }),
         createSceneObject('plant-pot', {
           id: 'nrd-plant',
-          x: 2.2,
+          x: -2.2,
           z: 2.2,
           scale: 1.25,
           parts: { pot: { color: '#B5643A', textureId: 'concrete' }, leaves: { color: '#5B7056' } },

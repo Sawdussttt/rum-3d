@@ -170,6 +170,7 @@ export const catalogNamesEn: Record<string, string> = {
   'tea-set': 'Tea set',
   'fruit-bowl': 'Fruit bowl',
   'towel-shelf': 'Towel shelf',
+  'kitchen-sink': 'Kitchen sink',
 }
 
 export const catalogDescriptionsEn: Record<string, string> = {
@@ -211,6 +212,7 @@ export const catalogDescriptionsEn: Record<string, string> = {
   'tea-set': 'Lacquered tray with a teapot and cups',
   'fruit-bowl': 'Bowl of fruit for the island',
   'towel-shelf': 'Open shelf with folded towels',
+  'kitchen-sink': 'Rectangular white sink with a chrome mixer',
 }
 
 export const presetNamesEn: Record<string, string> = {

@@ -774,4 +774,15 @@ export const extraCatalog: CatalogItem[] = [
     ],
     F(['bathroom'], ['furniture', 'textile'], ['towel shelf', 'этажерка', 'полотенца']),
   ),
+  item(
+    'kitchen-sink',
+    'Кухонная мойка',
+    'Прямоугольная белая мойка с хромированным смесителем',
+    'floor',
+    [
+      part('basin', 'Мойка', '#F2E9DC', { role: 'stone', roughness: 0.28 }),
+      part('tap', 'Смеситель', '#9EA3A8', { role: 'metal', metalness: 0.9, roughness: 0.2 }),
+    ],
+    F(['kitchen'], ['furniture', 'kitchenware'], ['kitchen sink', 'мойка', 'раковина']),
+  ),
 ]
