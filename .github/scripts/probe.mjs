@@ -482,7 +482,7 @@ try {
           if (box.max.x > 2.505 || box.max.z > 2.505) problems.push(`${box.id} (${box.type}) past platform edge`)
           if (box.mount === 'wall' && box.max.y > 3.005) problems.push(`${box.id} (${box.type}) above the wall`)
         })
-        return { count: boxes.length, problems }
+        return { count: boxes.length, problems, offenders: boxes.filter((b) => problems.some((p) => p.startsWith(b.id + ' '))) }
       })
       probeGeometry = geometryResult
     } catch (error) {
