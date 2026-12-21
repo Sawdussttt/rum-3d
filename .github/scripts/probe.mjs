@@ -150,6 +150,21 @@ try {
   language = { error: String(error) }
 }
 
+// ————— Editor header: only «Homi», no tagline —————
+let header = null
+try {
+  header = await page.evaluate(() => {
+    const text = document.querySelector('header')?.innerText ?? ''
+    return {
+      text: text.replace(/\s+/g, ' ').trim(),
+      hasHomi: /\bHomi\b/.test(text),
+      hasTagline: /3d room builder/i.test(text),
+    }
+  })
+} catch (error) {
+  header = { error: String(error) }
+}
+
 // ————— Two-level catalog: zones → categories + search —————
 let catalogUi = null
 try {
@@ -531,6 +546,10 @@ const report = [
   '=== LANGUAGE ===',
   '```json',
   JSON.stringify(language),
+  '```',
+  '=== HEADER ===',
+  '```json',
+  JSON.stringify(header),
   '```',
   '=== CATALOG ===',
   '```json',
