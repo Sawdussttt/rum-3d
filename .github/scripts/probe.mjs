@@ -185,6 +185,10 @@ try {
       musicBusGain: +window.__rum.audio.musicBus?.gain.value.toFixed(3),
     }))),
   }
+  // stop the music so the oscillator guard only sees the room loops
+  await page.evaluate(() => window.__rum.audio.setMusic(false))
+  await page.waitForTimeout(200)
+
   // mute must silence the master bus (setTargetAtTime is asynchronous)
   audio.mute = await page.evaluate(async () => {
     const engine = window.__rum.audio
@@ -201,19 +205,21 @@ try {
   audio.oscillators = await page.evaluate(async () => {
     const engine = window.__rum.audio
     const ctx = engine.ctx
-    const frequencies = []
+    const oscillators = []
     engine.setSceneObjects({ fireplace: false, cauldron: false })
     await new Promise((resolve) => setTimeout(resolve, 150))
     const original = ctx.createOscillator.bind(ctx)
     ctx.createOscillator = function wrappedOscillator() {
       const osc = original()
-      frequencies.push(+(osc.frequency.value.toFixed(1)))
+      oscillators.push(osc)
       return osc
     }
     engine.setSceneObjects({ fireplace: true, cauldron: true })
     await new Promise((resolve) => setTimeout(resolve, 2500))
     ctx.createOscillator = original
     engine.setSceneObjects({ fireplace: false, cauldron: false })
+    // frequencies are assigned after creation, so read them at the end
+    const frequencies = oscillators.map((osc) => +(osc.frequency.value.toFixed(1)))
     return { frequencies, maxFrequency: frequencies.length ? Math.max(...frequencies) : 0 }
   })
   await page.evaluate(() => {
