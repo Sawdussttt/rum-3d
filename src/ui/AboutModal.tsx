@@ -24,7 +24,7 @@ export function AboutModal({ onClose }: { onClose: () => void }) {
           <HomiWordmark size={230} className="h-auto w-[230px] max-w-full" />
         </div>
         <p className="font-display text-[15px] text-cream-50">{t('app.fullName')}</p>
-        <p className="mt-1 text-[11px] text-muted">{language === 'en' ? 'Version 1.2.0' : 'Версия 1.2.0'}</p>
+        <p className="mt-1 text-[11px] text-muted">{language === 'en' ? 'Version 1.2.1' : 'Версия 1.2.1'}</p>
 
         <div className="mt-4 space-y-1 text-[10.5px] leading-relaxed text-muted">
           <p>{language === 'en' ? 'A cosy 3D room builder.' : 'Уютный 3D-конструктор комнаты.'}</p>

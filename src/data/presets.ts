@@ -484,7 +484,7 @@ export const roomPresets: RoomPreset[] = [
           x: -0.15,
           y: 0.77,
           z: -2.1,
-          parts: { base: { color: '#B08A4A' }, shade: { color: '#2E6B50' } },
+          parts: { base: { color: '#E2B44F' }, shade: { color: '#2E6B50' } },
         }),
         createSceneObject('vintage-phone', {
           id: 'det-phone',
@@ -767,13 +767,13 @@ export const roomPresets: RoomPreset[] = [
     lighting: 'studio',
     snapshot: {
       surfaces: {
-        floor: createSurfaceStyle('#E7DCCB', 'tile', {
+        floor: createSurfaceStyle('#F0E7D8', 'tile', {
           texture: { scaleX: 4.4, scaleY: 4.4, bump: 0.12, strength: 0.42 },
         }),
-        wallBack: createSurfaceStyle('#B9C6AE', 'plaster', {
+        wallBack: createSurfaceStyle('#A9BC9C', 'plaster', {
           texture: { scaleX: 2.6, scaleY: 2.6, strength: 0.48, bump: 0.14 },
         }),
-        wallLeft: createSurfaceStyle('#AFC0A2', 'plaster', {
+        wallLeft: createSurfaceStyle('#9BB08A', 'plaster', {
           texture: { scaleX: 2.6, scaleY: 2.6, strength: 0.48, bump: 0.14 },
         }),
       },
@@ -784,7 +784,7 @@ export const roomPresets: RoomPreset[] = [
           x: -1.5,
           z: -1.35,
           rotation: 90,
-          parts: { body: { color: '#9BB08A' }, water: { color: '#C6DCE2' }, tap: { color: '#D8B47A' } },
+          parts: { body: { color: '#9BB08A' }, water: { color: '#C6DCE2' }, tap: { color: '#E2B44F' } },
         }),
         createSceneObject('bath-mat', {
           id: 'vel-mat',
@@ -801,8 +801,8 @@ export const roomPresets: RoomPreset[] = [
           parts: {
             vanity: { color: '#C9A987', textureId: 'oak' },
             basin: { color: '#F2E9DC' },
-            tap: { color: '#D8B47A' },
-            handles: { color: '#D8B47A' },
+            tap: { color: '#E2B44F' },
+            handles: { color: '#E2B44F' },
           },
         }),
         createSceneObject('mirror', {

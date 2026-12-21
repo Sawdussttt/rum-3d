@@ -290,7 +290,7 @@ export const extraCatalog: CatalogItem[] = [
     'Овальная ванна с рифлёными боками',
     'floor',
     [
-      part('body', 'Корпус', '#F2E9DC', { role: 'stone', roughness: 0.3 }),
+      part('body', 'Корпус', '#A9BDA0', { role: 'stone', roughness: 0.3 }),
       part('water', 'Вода', '#9BB0C4', { role: 'glow', roughness: 0.1 }),
       part('tap', 'Смеситель', '#E2B44F', { role: 'metal', metalness: 0.9, roughness: 0.2 }),
     ],
@@ -707,7 +707,7 @@ export const extraCatalog: CatalogItem[] = [
     'Лампа с латунным основанием и зелёным стеклянным абажуром',
     'floor',
     [
-      part('base', 'Латунь', '#B08A4A', { role: 'metal', metalness: 0.9, roughness: 0.25 }),
+      part('base', 'Латунь', '#E2B44F', { role: 'metal', metalness: 0.9, roughness: 0.25 }),
       part('shade', 'Абажур', '#1F5A4A', { role: 'glow', roughness: 0.25 }),
     ],
     F(['study', 'bedroom'], ['lighting'], ['desk lamp', 'настольная лампа', 'лампа']),
