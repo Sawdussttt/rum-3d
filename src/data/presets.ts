@@ -497,7 +497,7 @@ export const roomPresets: RoomPreset[] = [
           id: 'det-typewriter',
           x: 0.05,
           y: 0.77,
-          z: -2.24,
+          z: -2.2,
           parts: { body: { color: '#2B2B2B' }, keys: { color: '#EADFCB' }, roller: { color: '#3B322C' } },
         }),
         createSceneObject('book-single', { id: 'det-book', x: 0.4, y: 0.77, z: -2.05, rotation: 20 }),
