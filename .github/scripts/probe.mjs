@@ -72,15 +72,23 @@ try {
       ({ id, partId }) => {
         const obj = (window).__rum.store.getState().objects.find((o) => o.id === id)
         const group = (window).__rum.scene.getObjectByName(id)
-        let materialColor = null
+        const colors = []
+        let meshes = 0
         group?.traverse((child) => {
-          if (materialColor) return
+          if (!child.isMesh) return
+          meshes += 1
           const material = child.material
-          if (child.isMesh && material && material.color && material.userData?.cozy) {
-            materialColor = `#${material.color.getHexString()}`
+          if (material && material.color && material.userData?.cozy) {
+            colors.push(`#${material.color.getHexString()}`)
           }
         })
-        return { color: obj.parts[partId].color, groupFound: !!group, firstCozyMaterialColor: materialColor }
+        return {
+          color: obj.parts[partId].color,
+          groupFound: !!group,
+          meshes,
+          cozyColors: colors,
+          matched: colors.filter((c) => c === '#ff2d55').length,
+        }
       },
       before,
     )
