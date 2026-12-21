@@ -6,3 +6,5 @@ release/*
 *.local
 .DS_Store
 .vite/
+
+.scratch/
