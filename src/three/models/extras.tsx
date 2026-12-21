@@ -32,17 +32,33 @@ export function RockingChair() {
 }
 
 export function Pouf() {
-  // Rounded "baton" pouf: sits on the floor at y = 0 (no separate base disc),
-  // light vertical segmentation so the fabric reads as soft.
+  // Rounded "baton" pouf: a lathe profile gives a soft cylinder (r ≈ 0.26,
+  // h = 0.32) that sits on the floor at y = 0 — no separate base disc, and the
+  // 24 lathe segments read as light vertical segmentation.
+  const profile = useMemo(() => {
+    const points: THREE.Vector2[] = []
+    const radius = 0.26
+    const height = 0.32
+    const edge = 0.05
+    points.push(new THREE.Vector2(0, 0))
+    points.push(new THREE.Vector2(radius - edge, 0))
+    for (let i = 1; i <= 6; i += 1) {
+      const a = (i / 6) * (Math.PI / 2)
+      points.push(new THREE.Vector2(radius - edge + Math.sin(a) * edge, edge - Math.cos(a) * edge))
+    }
+    points.push(new THREE.Vector2(radius, height - edge))
+    for (let i = 1; i <= 6; i += 1) {
+      const a = (i / 6) * (Math.PI / 2)
+      points.push(new THREE.Vector2(radius - edge + Math.cos(a) * edge, height - edge + Math.sin(a) * edge))
+    }
+    points.push(new THREE.Vector2(0, height))
+    return points
+  }, [])
+  const geometry = useMemo(() => new THREE.LatheGeometry(profile, 28), [profile])
+  useEffect(() => () => geometry.dispose(), [geometry])
   return (
     <group>
-      <PRounded
-        part="fabric"
-        args={[0.56, 0.32, 0.56]}
-        radius={0.1}
-        smoothness={5}
-        position={[0, 0.18, 0]}
-      />
+      <PMesh part="fabric" geometry={geometry} />
     </group>
   )
 }

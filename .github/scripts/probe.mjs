@@ -481,7 +481,33 @@ try {
           if (box.min.x < -2.505) problems.push(`${box.id} (${box.type}) past left wall: x=${box.min.x}`)
           if (box.max.x > 2.505 || box.max.z > 2.505) problems.push(`${box.id} (${box.type}) past platform edge`)
           if (box.mount === 'wall' && box.max.y > 3.005) problems.push(`${box.id} (${box.type}) above the wall`)
+          // floor items keep a 2 cm clearance from every edge
+          if (box.mount === 'floor') {
+            if (box.min.x < -2.48) problems.push(`${box.id} (${box.type}) too close to left edge: x=${box.min.x}`)
+            if (box.min.z < -2.48) problems.push(`${box.id} (${box.type}) too close to back edge: z=${box.min.z}`)
+            if (box.max.x > 2.48) problems.push(`${box.id} (${box.type}) too close to right edge: x=${box.max.x}`)
+            if (box.max.z > 2.48) problems.push(`${box.id} (${box.type}) too close to front edge: z=${box.max.z}`)
+          }
         })
+        // wall items on the same wall must not overlap (blinds may sit in front
+        // of a window, so window/blinds pairs are ignored)
+        const wallItems = boxes.filter((b) => b.mount === 'wall' && !b.missing)
+        for (let i = 0; i < wallItems.length; i += 1) {
+          for (let j = i + 1; j < wallItems.length; j += 1) {
+            const a = wallItems[i]
+            const b = wallItems[j]
+            if (a.position.x < -2.4 !== b.position.x < -2.4) continue
+            const layered =
+              a.type === 'blinds' || b.type === 'blinds' ||
+              a.type.startsWith('window-') || b.type.startsWith('window-')
+            if (layered) continue
+            const overlap =
+              a.min.x < b.max.x && b.min.x < a.max.x &&
+              a.min.y < b.max.y && b.min.y < a.max.y &&
+              a.min.z < b.max.z && b.min.z < a.max.z
+            if (overlap) problems.push(`${a.id} (${a.type}) overlaps ${b.id} (${b.type})`)
+          }
+        }
         return { count: boxes.length, problems, offenders: boxes.filter((b) => problems.some((p) => p.startsWith(b.id + ' '))) }
       })
       probeGeometry = geometryResult

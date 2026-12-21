@@ -154,7 +154,7 @@ export const WALL_FIT: Record<string, WallFit> = {
   'wall-shelf': { back: -0.05, half: 0.6 },
   'kitchen-wall-cabinet': { back: -0.17, half: 1.2 },
   'shoji-screen': { back: -0.045, half: 0.93 },
-  lantern: { back: -0.19, half: 0.19 },
+  lantern: { back: -0.18, half: 0.19 },
   blinds: { back: -0.04, half: 0.78, layer: 1 },
   mirror: { back: -0.041, half: 0.495 },
   radiator: { back: -0.028, half: 0.35 },
