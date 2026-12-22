@@ -138,9 +138,9 @@ try {
                 .applyQuaternion(child.quaternion)
                 .add(child.position)
               legs.push({
-                topY: +(top.y + group.position.y).toFixed(3),
-                topRadius: +Math.hypot(top.x - group.position.x, top.z - group.position.z).toFixed(3),
-                bottomY: +childBox.min.y.toFixed(3),
+                topY: +top.y.toFixed(3),
+                topRadius: +Math.hypot(top.x, top.z).toFixed(3),
+                bottomY: +(childBox.min.y - group.position.y).toFixed(3),
               })
             })
             entry.legs = legs
