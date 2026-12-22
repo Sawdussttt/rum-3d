@@ -75,6 +75,9 @@ export function BarStool() {
   const legBottomR = 0.2
   const legRadius = 0.017
   const restY = 0.265
+  // the legs are tilted, so their end caps dip slightly below the axis — lift
+  // the axis by that amount and the caps land exactly on the floor
+  const legBaseY = 0.002
 
   const legs = useMemo(() => {
     const up = new THREE.Vector3(0, 1, 0)
@@ -87,18 +90,18 @@ export function BarStool() {
       const ux = sx / Math.SQRT2
       const uz = sz / Math.SQRT2
       const top = new THREE.Vector3(legTopR * ux, seatBottom, legTopR * uz)
-      const bottom = new THREE.Vector3(legBottomR * ux, 0, legBottomR * uz)
+      const bottom = new THREE.Vector3(legBottomR * ux, legBaseY, legBottomR * uz)
       const axis = top.clone().sub(bottom)
       const length = axis.length()
       const center = top.clone().add(bottom).multiplyScalar(0.5)
       const quaternion = new THREE.Quaternion().setFromUnitVectors(up, axis.clone().normalize())
       return { key: `${sx}:${sz}`, center, quaternion, length }
     })
-  }, [seatBottom, legTopR, legBottomR])
+  }, [seatBottom, legTopR, legBottomR, legBaseY])
 
   // footrest ring radius = leg radius at ring height, so the ring passes
   // through all four legs instead of floating outside them
-  const restR = legBottomR + (legTopR - legBottomR) * (restY / seatBottom)
+  const restR = legBottomR + (legTopR - legBottomR) * ((restY - legBaseY) / (seatBottom - legBaseY))
 
   return (
     <group>
