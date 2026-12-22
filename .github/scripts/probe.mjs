@@ -138,10 +138,43 @@ try {
   const clock = await measure('detective', ['wall-clock'])
   shapes = { 'bar-stool': stool['bar-stool'], pouf: pouf.pouf, 'wall-clock': clock['wall-clock'] }
   const problems = []
+  // legs must meet the seat: the top of every leg stays inside the seat radius
+  const legCheck = await page.evaluate(() => {
+    const { scene, store, THREE } = window.__rum
+    const out = []
+    store.getState().objects.forEach((obj) => {
+      if (obj.type !== 'bar-stool') return
+      const group = scene.getObjectByName(obj.id)
+      if (!group) return
+      const legs = []
+      group.traverse((child) => {
+        if (!child.isMesh) return
+        const box = new THREE.Box3().setFromObject(child, true)
+        if (box.max.y - box.min.y < 0.5) return // the seat / rim, not a leg
+        const topCenter = { x: (box.min.x + box.max.x) / 2, z: (box.min.z + box.max.z) / 2 }
+        legs.push({
+          topY: +box.max.y.toFixed(3),
+          topRadius: +Math.hypot(topCenter.x, topCenter.z).toFixed(3),
+          bottomY: +box.min.y.toFixed(3),
+        })
+      })
+      out.push({ id: obj.id, legs })
+    })
+    return out
+  })
+  shapes['bar-stool-legs'] = legCheck
+  legCheck.forEach((stool) => {
+    stool.legs.forEach((leg, index) => {
+      if (leg.topRadius > 0.16) problems.push(`bar-stool ${stool.id} leg ${index} top radius ${leg.topRadius} outside the seat`)
+      if (leg.topY < 0.7 || leg.topY > 0.76) problems.push(`bar-stool ${stool.id} leg ${index} top y ${leg.topY} not under the seat`)
+      if (leg.bottomY < -0.005 || leg.bottomY > 0.02) problems.push(`bar-stool ${stool.id} leg ${index} bottom y ${leg.bottomY} off the floor`)
+    })
+    if (stool.legs.length !== 4) problems.push(`bar-stool ${stool.id} has ${stool.legs.length} legs, expected 4`)
+  })
   ;(shapes['bar-stool'] || []).forEach((b) => {
     if (b.h < 0.7 || b.h > 0.8) problems.push(`bar-stool ${b.id} height ${b.h} outside 0.70–0.80`)
     if (b.minY < -0.005) problems.push(`bar-stool ${b.id} floats/penetrates: minY ${b.minY}`)
-    if (Math.max(b.w, b.d) > 0.5) problems.push(`bar-stool ${b.id} footprint ${b.w}×${b.d} too wide`)
+    if (Math.max(b.w, b.d) > 0.48) problems.push(`bar-stool ${b.id} footprint ${b.w}×${b.d} too wide`)
   })
   ;(shapes.pouf || []).forEach((b) => {
     if (b.h < 0.28 || b.h > 0.38) problems.push(`pouf ${b.id} height ${b.h} outside 0.28–0.38`)

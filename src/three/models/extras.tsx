@@ -64,37 +64,41 @@ export function Pouf() {
 }
 
 export function BarStool() {
-  // Round seat at bar height (top ≈ 0.75 m). Four legs are attached directly
-  // under the seat and splay outwards to the floor, so the model is watertight
-  // (no floating parts) and its origin stays on the floor at (0, 0, 0).
+  // Round seat at bar height (top = 0.75 m). Four legs run from just under the
+  // seat out to the floor; each leg is placed by its two end points and
+  // oriented with a quaternion, so the tops stay inside the seat radius and
+  // the whole model is watertight with its origin on the floor at (0, 0, 0).
   const seatTop = 0.75
   const seatThickness = 0.04
   const seatBottom = seatTop - seatThickness
   const legTopR = 0.13
   const legBottomR = 0.2
   const legRadius = 0.017
-  const lean = Math.atan2(legBottomR - legTopR, seatBottom)
-  // exact leg length so the top end meets the seat underside and the bottom
-  // end lands on the floor — no floating parts, no gaps
-  const legLength = Math.hypot(seatBottom, legBottomR - legTopR)
+  const restY = 0.265
+
+  const legs = useMemo(() => {
+    const up = new THREE.Vector3(0, 1, 0)
+    return [
+      [1, 1],
+      [1, -1],
+      [-1, 1],
+      [-1, -1],
+    ].map(([sx, sz]) => {
+      const ux = sx / Math.SQRT2
+      const uz = sz / Math.SQRT2
+      const top = new THREE.Vector3(legTopR * ux, seatBottom, legTopR * uz)
+      const bottom = new THREE.Vector3(legBottomR * ux, 0, legBottomR * uz)
+      const axis = top.clone().sub(bottom)
+      const length = axis.length()
+      const center = top.clone().add(bottom).multiplyScalar(0.5)
+      const quaternion = new THREE.Quaternion().setFromUnitVectors(up, axis.clone().normalize())
+      return { key: `${sx}:${sz}`, center, quaternion, length }
+    })
+  }, [seatBottom, legTopR, legBottomR])
+
   // footrest ring radius = leg radius at ring height, so the ring passes
   // through all four legs instead of floating outside them
-  const restY = 0.265
-  const restR = legTopR + (legBottomR - legTopR) * (restY / seatBottom)
-
-  const leg = (x: number, z: number) => {
-    const angle = Math.atan2(z, x)
-    return (
-      <PMesh
-        key={`${x}:${z}`}
-        part="legs"
-        position={[((legTopR + legBottomR) / 2) * x, seatBottom / 2, ((legTopR + legBottomR) / 2) * z]}
-        rotation={[Math.sin(angle) * lean, 0, -Math.cos(angle) * lean]}
-      >
-        <cylinderGeometry args={[legRadius, legRadius, legLength, 12]} />
-      </PMesh>
-    )
-  }
+  const restR = legBottomR + (legTopR - legBottomR) * (restY / seatBottom)
 
   return (
     <group>
@@ -105,11 +109,10 @@ export function BarStool() {
       <PMesh part="seat" position={[0, seatBottom + 0.012, 0]} rotation={[HALF_PI, 0, 0]}>
         <torusGeometry args={[0.162, 0.014, 10, 30]} />
       </PMesh>
-      {[1, -1].map((sign) => (
-        <group key={sign}>
-          {leg(sign, 1)}
-          {leg(sign, -1)}
-        </group>
+      {legs.map((leg) => (
+        <PMesh key={leg.key} part="legs" position={leg.center} quaternion={leg.quaternion}>
+          <cylinderGeometry args={[legRadius, legRadius, leg.length, 12]} />
+        </PMesh>
       ))}
       {/* circular footrest — passes through all four legs at rest height */}
       <PMesh part="legs" position={[0, restY, 0]} rotation={[HALF_PI, 0, 0]}>
