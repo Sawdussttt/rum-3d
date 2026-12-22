@@ -136,8 +136,8 @@ try {
               legs.push({
                 topY: +childBox.max.y.toFixed(3),
                 topRadius: +Math.hypot(
-                  (childBox.min.x + childBox.max.x) / 2,
-                  (childBox.min.z + childBox.max.z) / 2,
+                  (childBox.min.x + childBox.max.x) / 2 - group.position.x,
+                  (childBox.min.z + childBox.max.z) / 2 - group.position.z,
                 ).toFixed(3),
                 bottomY: +childBox.min.y.toFixed(3),
               })
