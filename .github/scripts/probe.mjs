@@ -101,37 +101,42 @@ try {
 // ————— Model shapes: bar stool, pouf and wall clock must match the brief —————
 let shapes = null
 try {
-  shapes = await page.evaluate(() => {
-    const { scene, store, THREE } = window.__rum
-    const out = {}
-    const measure = (type) => {
-      const result = []
-      store.getState().objects.forEach((obj) => {
-        if (obj.type !== type) return
-        const group = scene.getObjectByName(obj.id)
-        if (!group) return
-        const box = new THREE.Box3().setFromObject(group, true)
-        const size = new THREE.Vector3()
-        box.getSize(size)
-        result.push({
-          id: obj.id,
-          w: +size.x.toFixed(3),
-          h: +size.y.toFixed(3),
-          d: +size.z.toFixed(3),
-          minY: +box.min.y.toFixed(3),
-          minX: +box.min.x.toFixed(3),
-          maxX: +box.max.x.toFixed(3),
-          minZ: +box.min.z.toFixed(3),
-          maxZ: +box.max.z.toFixed(3),
+  const measure = async (presetId, types) => {
+    await page.evaluate((id) => window.__rum.store.getState().loadPreset(id), presetId)
+    await page.waitForTimeout(900)
+    return page.evaluate((wanted) => {
+      const { scene, store, THREE } = window.__rum
+      const out = {}
+      wanted.forEach((type) => {
+        const result = []
+        store.getState().objects.forEach((obj) => {
+          if (obj.type !== type) return
+          const group = scene.getObjectByName(obj.id)
+          if (!group) return
+          const box = new THREE.Box3().setFromObject(group, true)
+          const size = new THREE.Vector3()
+          box.getSize(size)
+          result.push({
+            id: obj.id,
+            w: +size.x.toFixed(3),
+            h: +size.y.toFixed(3),
+            d: +size.z.toFixed(3),
+            minY: +box.min.y.toFixed(3),
+            minX: +box.min.x.toFixed(3),
+            maxX: +box.max.x.toFixed(3),
+            minZ: +box.min.z.toFixed(3),
+            maxZ: +box.max.z.toFixed(3),
+          })
         })
+        out[type] = result
       })
-      return result
-    }
-    out['bar-stool'] = measure('bar-stool')
-    out.pouf = measure('pouf')
-    out['wall-clock'] = measure('wall-clock')
-    return out
-  })
+      return out
+    }, types)
+  }
+  const stool = await measure('nordic-kitchen', ['bar-stool'])
+  const pouf = await measure('velora-bathroom', ['pouf'])
+  const clock = await measure('detective', ['wall-clock'])
+  shapes = { 'bar-stool': stool['bar-stool'], pouf: pouf.pouf, 'wall-clock': clock['wall-clock'] }
   const problems = []
   ;(shapes['bar-stool'] || []).forEach((b) => {
     if (b.h < 0.7 || b.h > 0.8) problems.push(`bar-stool ${b.id} height ${b.h} outside 0.70–0.80`)
