@@ -116,7 +116,7 @@ try {
           const box = new THREE.Box3().setFromObject(group, true)
           const size = new THREE.Vector3()
           box.getSize(size)
-          result.push({
+          const entry = {
             id: obj.id,
             w: +size.x.toFixed(3),
             h: +size.y.toFixed(3),
@@ -126,7 +126,25 @@ try {
             maxX: +box.max.x.toFixed(3),
             minZ: +box.min.z.toFixed(3),
             maxZ: +box.max.z.toFixed(3),
-          })
+          }
+          if (type === 'bar-stool') {
+            const legs = []
+            group.traverse((child) => {
+              if (!child.isMesh) return
+              const childBox = new THREE.Box3().setFromObject(child, true)
+              if (childBox.max.y - childBox.min.y < 0.5) return // seat / rim
+              legs.push({
+                topY: +childBox.max.y.toFixed(3),
+                topRadius: +Math.hypot(
+                  (childBox.min.x + childBox.max.x) / 2,
+                  (childBox.min.z + childBox.max.z) / 2,
+                ).toFixed(3),
+                bottomY: +childBox.min.y.toFixed(3),
+              })
+            })
+            entry.legs = legs
+          }
+          result.push(entry)
         })
         out[type] = result
       })
@@ -139,37 +157,13 @@ try {
   shapes = { 'bar-stool': stool['bar-stool'], pouf: pouf.pouf, 'wall-clock': clock['wall-clock'] }
   const problems = []
   // legs must meet the seat: the top of every leg stays inside the seat radius
-  const legCheck = await page.evaluate(() => {
-    const { scene, store, THREE } = window.__rum
-    const out = []
-    store.getState().objects.forEach((obj) => {
-      if (obj.type !== 'bar-stool') return
-      const group = scene.getObjectByName(obj.id)
-      if (!group) return
-      const legs = []
-      group.traverse((child) => {
-        if (!child.isMesh) return
-        const box = new THREE.Box3().setFromObject(child, true)
-        if (box.max.y - box.min.y < 0.5) return // the seat / rim, not a leg
-        const topCenter = { x: (box.min.x + box.max.x) / 2, z: (box.min.z + box.max.z) / 2 }
-        legs.push({
-          topY: +box.max.y.toFixed(3),
-          topRadius: +Math.hypot(topCenter.x, topCenter.z).toFixed(3),
-          bottomY: +box.min.y.toFixed(3),
-        })
-      })
-      out.push({ id: obj.id, legs })
-    })
-    return out
-  })
-  shapes['bar-stool-legs'] = legCheck
-  legCheck.forEach((stool) => {
-    stool.legs.forEach((leg, index) => {
+  ;(shapes['bar-stool'] || []).forEach((stool) => {
+    ;(stool.legs || []).forEach((leg, index) => {
       if (leg.topRadius > 0.16) problems.push(`bar-stool ${stool.id} leg ${index} top radius ${leg.topRadius} outside the seat`)
       if (leg.topY < 0.7 || leg.topY > 0.76) problems.push(`bar-stool ${stool.id} leg ${index} top y ${leg.topY} not under the seat`)
       if (leg.bottomY < -0.005 || leg.bottomY > 0.02) problems.push(`bar-stool ${stool.id} leg ${index} bottom y ${leg.bottomY} off the floor`)
     })
-    if (stool.legs.length !== 4) problems.push(`bar-stool ${stool.id} has ${stool.legs.length} legs, expected 4`)
+    if (!stool.legs || stool.legs.length !== 4) problems.push(`bar-stool ${stool.id} has ${stool.legs ? stool.legs.length : 0} legs, expected 4`)
   })
   ;(shapes['bar-stool'] || []).forEach((b) => {
     if (b.h < 0.7 || b.h > 0.8) problems.push(`bar-stool ${b.id} height ${b.h} outside 0.70–0.80`)
