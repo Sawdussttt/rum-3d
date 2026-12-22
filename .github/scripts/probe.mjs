@@ -133,12 +133,13 @@ try {
               if (!child.isMesh) return
               const childBox = new THREE.Box3().setFromObject(child, true)
               if (childBox.max.y - childBox.min.y < 0.5) return // seat / rim
+              const height = child.geometry?.parameters?.height ?? 0
+              const top = new THREE.Vector3(0, height / 2, 0)
+                .applyQuaternion(child.quaternion)
+                .add(child.position)
               legs.push({
-                topY: +childBox.max.y.toFixed(3),
-                topRadius: +Math.hypot(
-                  (childBox.min.x + childBox.max.x) / 2 - group.position.x,
-                  (childBox.min.z + childBox.max.z) / 2 - group.position.z,
-                ).toFixed(3),
+                topY: +(top.y + group.position.y).toFixed(3),
+                topRadius: +Math.hypot(top.x - group.position.x, top.z - group.position.z).toFixed(3),
                 bottomY: +childBox.min.y.toFixed(3),
               })
             })
@@ -159,7 +160,7 @@ try {
   // legs must meet the seat: the top of every leg stays inside the seat radius
   ;(shapes['bar-stool'] || []).forEach((stool) => {
     ;(stool.legs || []).forEach((leg, index) => {
-      if (leg.topRadius > 0.16) problems.push(`bar-stool ${stool.id} leg ${index} top radius ${leg.topRadius} outside the seat`)
+      if (leg.topRadius > 0.145) problems.push(`bar-stool ${stool.id} leg ${index} top radius ${leg.topRadius} outside the seat`)
       if (leg.topY < 0.7 || leg.topY > 0.76) problems.push(`bar-stool ${stool.id} leg ${index} top y ${leg.topY} not under the seat`)
       if (leg.bottomY < -0.005 || leg.bottomY > 0.02) problems.push(`bar-stool ${stool.id} leg ${index} bottom y ${leg.bottomY} off the floor`)
     })
