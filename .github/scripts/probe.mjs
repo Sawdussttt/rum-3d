@@ -98,6 +98,62 @@ try {
   recolour = { error: String(error) }
 }
 
+// ————— Model shapes: bar stool, pouf and wall clock must match the brief —————
+let shapes = null
+try {
+  shapes = await page.evaluate(() => {
+    const { scene, store, THREE } = window.__rum
+    const out = {}
+    const measure = (type) => {
+      const result = []
+      store.getState().objects.forEach((obj) => {
+        if (obj.type !== type) return
+        const group = scene.getObjectByName(obj.id)
+        if (!group) return
+        const box = new THREE.Box3().setFromObject(group, true)
+        const size = new THREE.Vector3()
+        box.getSize(size)
+        result.push({
+          id: obj.id,
+          w: +size.x.toFixed(3),
+          h: +size.y.toFixed(3),
+          d: +size.z.toFixed(3),
+          minY: +box.min.y.toFixed(3),
+          minX: +box.min.x.toFixed(3),
+          maxX: +box.max.x.toFixed(3),
+          minZ: +box.min.z.toFixed(3),
+          maxZ: +box.max.z.toFixed(3),
+        })
+      })
+      return result
+    }
+    out['bar-stool'] = measure('bar-stool')
+    out.pouf = measure('pouf')
+    out['wall-clock'] = measure('wall-clock')
+    return out
+  })
+  const problems = []
+  ;(shapes['bar-stool'] || []).forEach((b) => {
+    if (b.h < 0.7 || b.h > 0.8) problems.push(`bar-stool ${b.id} height ${b.h} outside 0.70–0.80`)
+    if (b.minY < -0.005) problems.push(`bar-stool ${b.id} floats/penetrates: minY ${b.minY}`)
+    if (Math.max(b.w, b.d) > 0.5) problems.push(`bar-stool ${b.id} footprint ${b.w}×${b.d} too wide`)
+  })
+  ;(shapes.pouf || []).forEach((b) => {
+    if (b.h < 0.28 || b.h > 0.38) problems.push(`pouf ${b.id} height ${b.h} outside 0.28–0.38`)
+    const r = Math.max(b.w, b.d) / 2
+    if (r < 0.22 || r > 0.3) problems.push(`pouf ${b.id} radius ${r.toFixed(3)} outside 0.22–0.30`)
+    if (b.minY < -0.005) problems.push(`pouf ${b.id} below floor: minY ${b.minY}`)
+  })
+  ;(shapes['wall-clock'] || []).forEach((b) => {
+    if (b.d > 0.09) problems.push(`wall-clock ${b.id} depth ${b.d} — rim not in the wall plane`)
+    const r = Math.max(b.w, b.h) / 2
+    if (r < 0.2 || r > 0.3) problems.push(`wall-clock ${b.id} radius ${r.toFixed(3)} outside 0.20–0.30`)
+  })
+  shapes = { ...shapes, problems }
+} catch (error) {
+  shapes = { error: String(error) }
+}
+
 // ————— Fit: a wall cabinet dropped onto a window wall must be pushed clear —————
 let fitProbe = null
 try {
@@ -732,6 +788,10 @@ const report = [
   '=== PHOTO ===',
   '```json',
   JSON.stringify(photo),
+  '```',
+  '=== SHAPES ===',
+  '```json',
+  JSON.stringify(shapes),
   '```',
   '=== FIT ===',
   '```json',

@@ -74,6 +74,13 @@ export function BarStool() {
   const legBottomR = 0.2
   const legRadius = 0.017
   const lean = Math.atan2(legBottomR - legTopR, seatBottom)
+  // exact leg length so the top end meets the seat underside and the bottom
+  // end lands on the floor — no floating parts, no gaps
+  const legLength = Math.hypot(seatBottom, legBottomR - legTopR)
+  // footrest ring radius = leg radius at ring height, so the ring passes
+  // through all four legs instead of floating outside them
+  const restY = 0.265
+  const restR = legTopR + (legBottomR - legTopR) * (restY / seatBottom)
 
   const leg = (x: number, z: number) => {
     const angle = Math.atan2(z, x)
@@ -84,7 +91,7 @@ export function BarStool() {
         position={[((legTopR + legBottomR) / 2) * x, seatBottom / 2, ((legTopR + legBottomR) / 2) * z]}
         rotation={[Math.sin(angle) * lean, 0, -Math.cos(angle) * lean]}
       >
-        <cylinderGeometry args={[legRadius, legRadius, seatBottom, 12]} />
+        <cylinderGeometry args={[legRadius, legRadius, legLength, 12]} />
       </PMesh>
     )
   }
@@ -104,9 +111,9 @@ export function BarStool() {
           {leg(sign, -1)}
         </group>
       ))}
-      {/* circular footrest */}
-      <PMesh part="legs" position={[0, 0.265, 0]} rotation={[HALF_PI, 0, 0]}>
-        <torusGeometry args={[0.185, 0.012, 8, 30]} />
+      {/* circular footrest — passes through all four legs at rest height */}
+      <PMesh part="legs" position={[0, restY, 0]} rotation={[HALF_PI, 0, 0]}>
+        <torusGeometry args={[restR, 0.012, 8, 30]} />
       </PMesh>
     </group>
   )

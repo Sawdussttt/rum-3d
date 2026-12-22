@@ -19,7 +19,12 @@ export const ROOM_SIZE = 5
 export const WALL_HEIGHT = 3
 export const WALL_THICKNESS = 0.14
 
-/** Distance from the room centre to the inner face of the back/left walls. */
+/**
+ * Distance from the room centre to the inner face of the back/left walls.
+ * The wall slab is centred half a thickness *outside* the platform edge, so
+ * its inner face is flush with `ROOM_SIZE / 2` — `WALL_THICKNESS` only affects
+ * the outer face (which nothing may reach).
+ */
 export const INNER_HALF = ROOM_SIZE / 2
 
 /** Gap kept between a wall item's back plane and the wall face. */
@@ -91,7 +96,7 @@ export const OBJECT_HALF: Record<string, HalfExtents> = {
   stove: { x: 0.33, z: 0.3 },
   fridge: { x: 0.36, z: 0.34 },
   'kitchen-island': { x: 0.7, z: 0.35 },
-  'bar-stool': { x: 0.21, z: 0.21 },
+  'bar-stool': { x: 0.22, z: 0.22 },
   'fruit-bowl': { x: 0.14, z: 0.14 },
   plate: { x: 0.12, z: 0.12 },
   mug: { x: 0.05, z: 0.05 },
