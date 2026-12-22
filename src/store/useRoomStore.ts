@@ -612,8 +612,11 @@ export const useRoomStore = create<RoomStore>()((set, get) => {
         })
 
       record('import', 0)
+      // Imported scenes get the same treatment as presets: nothing may end up
+      // inside a wall or hanging over the platform edge.
+      const fitted = validateAndFitPreset(objects)
       set({
-        objects,
+        objects: fitted.objects,
         surfaces,
         presetId: typeof payload.presetId === 'string' ? payload.presetId : 'custom',
         selectedId: null,
