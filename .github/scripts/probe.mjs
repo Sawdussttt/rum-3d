@@ -187,6 +187,52 @@ try {
   shapes = { error: String(error) }
 }
 
+// ————— Floor clamp: a door can never be pushed through the floor —————
+let floorClamp = null
+try {
+  await page.evaluate(() => window.__rum.store.getState().loadPreset('alchemist'))
+  await page.waitForTimeout(900)
+  const readDoor = () =>
+    page.evaluate(() => {
+      const { store, scene, THREE } = window.__rum
+      const door = store.getState().objects.find((o) => o.type === 'door')
+      const group = scene.getObjectByName(door.id)
+      if (!group) return { missing: true }
+      group.updateWorldMatrix(true, true)
+      const box = new THREE.Box3().setFromObject(group, true)
+      return { y: +door.y.toFixed(3), minY: +box.min.y.toFixed(3), maxY: +box.max.y.toFixed(3) }
+    })
+  const preset = await readDoor()
+  await page.evaluate(() => {
+    const st = window.__rum.store.getState()
+    const door = st.objects.find((o) => o.type === 'door')
+    st.setObjectPosition(door.id, door.x, 0, door.z)
+  })
+  await page.waitForTimeout(400)
+  const afterPosition = await readDoor()
+  await page.evaluate(() => {
+    const st = window.__rum.store.getState()
+    const door = st.objects.find((o) => o.type === 'door')
+    st.setObjectHeight(-1)
+  })
+  await page.waitForTimeout(400)
+  const afterHeight = await readDoor()
+  floorClamp = {
+    preset,
+    afterPosition,
+    afterHeight,
+    ok:
+      preset.minY >= -0.005 &&
+      afterPosition.minY >= -0.005 &&
+      afterHeight.minY >= -0.005 &&
+      Math.abs(afterPosition.y - afterHeight.y) < 1e-6,
+  }
+  await page.evaluate(() => window.__rum.store.getState().loadPreset('vintage'))
+  await page.waitForTimeout(600)
+} catch (error) {
+  floorClamp = { error: String(error) }
+}
+
 // ————— Fit: a wall cabinet dropped onto a window wall must be pushed clear —————
 let fitProbe = null
 try {
@@ -277,17 +323,22 @@ let header = null
 try {
   header = await page.evaluate(() => {
     const el = document.querySelector('header')
-    const text = el?.innerText ?? ''
-    const svg = el?.querySelector('svg')
+    // SVG <text> nodes also show up in innerText, so measure text only outside
+    // the logo to tell a real duplicate label from the wordmark itself.
+    const clone = el?.cloneNode(true)
+    clone?.querySelectorAll('svg').forEach((node) => node.remove())
+    const text = (clone?.innerText ?? '').replace(/\s+/g, ' ').trim()
+    const svg = el?.querySelector('svg[aria-label="Homi"]')
     const rect = svg?.getBoundingClientRect()
     return {
-      text: text.replace(/\s+/g, ' ').trim(),
+      text,
       hasTagline: /3d room builder/i.test(text),
       // a text label next to the logo would be a duplicate
       hasTextLabel: /\bHomi\b/.test(text),
       hasLogo: !!svg,
-      logoLabel: svg?.getAttribute('aria-label') ?? null,
       logoSize: rect ? { w: Math.round(rect.width), h: Math.round(rect.height) } : null,
+      // the header must not carry the cocoa plaque behind the letters
+      plaqueRects: el ? el.querySelectorAll('svg[aria-label="Homi"] rect').length : 0,
     }
   })
 } catch (error) {
@@ -947,6 +998,10 @@ const report = [
   '=== FIT ===',
   '```json',
   JSON.stringify(fitProbe),
+  '```',
+  '=== FLOOR CLAMP ===',
+  '```json',
+  JSON.stringify(floorClamp),
   '```',
   '=== MODAL ===',
   '```json',
