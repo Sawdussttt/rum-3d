@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { X } from 'lucide-react'
-import { cropImage, MAX_PHOTO_EDGE, type CropRect } from '../three/textures/artworkTextureCache'
+import { cropImage, type CropRect } from '../three/textures/artworkTextureCache'
 import { useT } from '../i18n'
 
 /**
@@ -171,9 +171,7 @@ export function PhotoCropper({
           </div>
         </div>
 
-        <p className="mt-2.5 text-[10.5px] leading-relaxed text-muted">
-          {t('cropper.hint')} · {t('cropper.size', { edge: MAX_PHOTO_EDGE })}
-        </p>
+        <p className="mt-2.5 text-[10.5px] leading-relaxed text-muted">{t('cropper.hint')}</p>
 
         <div className="mt-3 flex items-center justify-end gap-2">
           <button

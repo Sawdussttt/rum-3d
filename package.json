@@ -1,17 +1,21 @@
 {
   "name": "homi-3d-room-builder",
   "private": true,
-  "version": "1.2.6",
+  "version": "1.3.0",
   "description": "Homi — уютный 3D-конструктор комнаты (React + Three.js + Electron)",
   "author": "Sawdussttt",
-  "type": "module",
+  "type": "commonjs",
   "main": "electron/main.js",
   "scripts": {
-    "dev": "vite --host 0.0.0.0",
+    "dev": "npm run electron:dev",
+    "dev:ui": "vite --host 0.0.0.0",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "electron:dev": "npm run build && electron .",
-    "electron:build": "npm run build && electron-builder --win"
+    "test": "vitest run",
+    "electron:dev": "node scripts/dev-electron.mjs",
+    "electron:build": "npm run build && electron-builder --win",
+    "electron:build:mac": "npm run build && electron-builder --mac",
+    "electron:build:linux": "npm run build && electron-builder --linux"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
@@ -36,7 +40,8 @@
     "postcss": "^8.5.6",
     "tailwindcss": "^3.4.19",
     "typescript": "~5.9.2",
-    "vite": "^7.1.0"
+    "vite": "^7.1.0",
+    "vitest": "^3.2.4"
   },
   "build": {
     "appId": "com.sawdussttt.homi3d",
@@ -61,13 +66,23 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "artifactName": "Homi-${version}-win-${arch}-setup.${ext}",
+      "artifactName": "Homi-1.3.0-win-${arch}-setup.${ext}",
       "shortcutName": "Homi"
     },
     "portable": {
-      "artifactName": "Homi-${version}-win-${arch}-portable.${ext}"
+      "artifactName": "Homi-1.3.0-win-${arch}-portable.${ext}"
     },
-    "artifactName": "Homi-${version}-win-${arch}.${ext}",
+    "mac": {
+      "target": ["dmg", "zip"],
+      "artifactName": "Homi-1.3.0-mac-${arch}.${ext}",
+      "icon": "build/icon.png"
+    },
+    "linux": {
+      "target": ["AppImage", "deb", "rpm"],
+      "artifactName": "Homi-1.3.0-linux-${arch}.${ext}",
+      "category": "Utility"
+    },
+    "artifactName": "Homi-1.3.0-${arch}.${ext}",
     "icon": "build/icon.png"
   }
 }

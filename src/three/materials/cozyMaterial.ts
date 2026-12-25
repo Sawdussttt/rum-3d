@@ -57,11 +57,62 @@ export interface CozyUniforms {
   uArtworkMix: { value: number }
 }
 
-export type CozyMaterial = THREE.MeshStandardMaterial & { userData: { cozy: CozyUniforms } }
+export type CozyMaterial = THREE.MeshStandardMaterial & {
+  userData: { cozy: CozyUniforms }
+  defines?: Record<string, unknown>
+}
+
+/**
+ * Three r180 only declares `vUv` when `USE_UV` (or anisotropy) is enabled.
+ * CozyMaterial always uses UVs—even for a plain colour—because its artwork and
+ * texture chunks refer to them at compile time. Keep the define on the material,
+ * rather than adding a second varying with the same name.
+ */
+const UV_DEFINE = 'USE_UV'
+const UV_VARYING = 'varying vec2 vUv;'
+
+function hasUvVarying(source: string): boolean {
+  return /varying\s+vec2\s+vUv\s*;/.test(source)
+}
+
+/**
+ * Add a declaration only for shader sources which do not get one from Three's
+ * UV chunk. Checking the include is important: onBeforeCompile runs before
+ * Three resolves #include directives, so looking for the expanded declaration
+ * alone would incorrectly add a duplicate.
+ */
+export function ensureCozyUvVarying(source: string, stage: 'vertex' | 'fragment'): string {
+  if (hasUvVarying(source) || source.includes(`#include <uv_pars_${stage}>`)) return source
+  if (!source.includes('#include <common>')) return `${UV_VARYING}\n${source}`
+  return source.replace('#include <common>', `#include <common>\n${UV_VARYING}`)
+}
+
+/** Use Three's uv_vertex assignment when it is present; support custom shaders too. */
+function ensureCozyUvAssignment(source: string): string {
+  if (
+    source.includes('#include <uv_vertex>') ||
+    /vUv\s*=\s*vec3\s*\(\s*uv/.test(source) ||
+    /vUv\s*=\s*uv\s*;/.test(source)
+  ) {
+    return source
+  }
+  return source.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vUv = uv;')
+}
+
+/** Enable the UV program variant and invalidate an already compiled material. */
+export function enableCozyUv(material: CozyMaterial): void {
+  const defines = material.defines ?? {}
+  const current = defines[UV_DEFINE]
+  if (current !== undefined && current !== false && current !== 0) return
+  // Mutate an existing object as well as assigning it: Three keeps this
+  // reference in its program parameters, and callers may hold the same object.
+  defines[UV_DEFINE] = 1
+  material.defines = defines
+  material.needsUpdate = true
+}
 
 const VERT_DECL = `
 varying vec3 vCozyWorld;
-varying vec2 vCozyUv;
 `
 
 const FRAG_DECL = /* glsl */ `
@@ -78,11 +129,20 @@ uniform sampler2D uArtworkTex;
 uniform float uArtworkHasTex;
 uniform float uArtworkMix;
 varying vec3 vCozyWorld;
-varying vec2 vCozyUv;
 
+// Blending happens in gamma space so it matches the swatches drawn in the UI.
+vec3 cozyToGamma(vec3 c) { return pow(max(c, vec3(0.0001)), vec3(0.454545)); }
+vec3 cozyToLinear(vec3 c) { return pow(max(c, vec3(0.0001)), vec3(2.2)); }
+float cozyLuma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+`
+
+// This function is injected at global scope immediately before main(), after
+// Three's UV pars chunk. A function body cannot reference vUv before its
+// varying declaration, and GLSL does not allow nested function definitions.
+const COZY_UV_CHUNK = /* glsl */ `
 // Tiling is applied in the shader: rotate → repeat → offset, around UV centre.
 vec2 cozyUV() {
-  vec2 uv = vCozyUv - 0.5;
+  vec2 uv = vUv - 0.5;
   float c = cos(uCozyRot);
   float s = sin(uCozyRot);
   uv = mat2(c, -s, s, c) * uv;
@@ -90,11 +150,6 @@ vec2 cozyUV() {
   uv += uCozyOffset + 0.5;
   return uv;
 }
-
-// Blending happens in gamma space so it matches the swatches drawn in the UI.
-vec3 cozyToGamma(vec3 c) { return pow(max(c, vec3(0.0001)), vec3(0.454545)); }
-vec3 cozyToLinear(vec3 c) { return pow(max(c, vec3(0.0001)), vec3(2.2)); }
-float cozyLuma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 `
 
 const BLEND_CHUNK = /* glsl */ `
@@ -141,14 +196,14 @@ if (uCozyHasTex > 0.5) {
  */
 const ARTWORK_CHUNK = /* glsl */ `
 if (uArtworkHasTex > 0.5) {
-  vec2 auv = vCozyUv;
+  vec2 auv = vUv;
   auv.x = auv.x * 2.0 - 1.0;
   auv.y = auv.y * 2.0 - 1.0;
   // Rounded-rectangle canvas so the picture never bleeds into the frame corners.
   vec2 halfSize = vec2(0.94, 0.94);
   vec2 d = abs(auv) - halfSize + vec2(0.05);
   float outside = length(max(d, vec2(0.0))) - 0.05;
-  vec3 art = texture2D(uArtworkTex, vCozyUv).rgb;
+  vec3 art = texture2D(uArtworkTex, vUv).rgb;
   vec3 tint = cozyToGamma(diffuseColor.rgb);
   vec3 tinted = art * mix(vec3(1.0), tint * 1.35, 0.22);
   diffuseColor.rgb = cozyToLinear(mix(cozyToGamma(diffuseColor.rgb), tinted, clamp(uArtworkMix, 0.0, 1.0)));
@@ -193,6 +248,10 @@ export function createCozyMaterial(): CozyMaterial {
     vertexColors: false,
   }) as CozyMaterial
 
+  // This must be set before the first program is requested. enableCozyUv also
+  // invalidates the material if a caller removed the define after compilation.
+  enableCozyUv(material)
+
   const uniforms: CozyUniforms = {
     uCozyTex: { value: getWhitePixel() },
     uCozyHasTex: { value: 0 },
@@ -208,27 +267,30 @@ export function createCozyMaterial(): CozyMaterial {
     uArtworkMix: { value: 0 },
   }
   material.userData.cozy = uniforms
-  material.userData.programKey = `cozy-v1-${programKeyCounter++}`
+  material.userData.programKey = `cozy-v2-${programKeyCounter++}`
 
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms)
 
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n${VERT_DECL}`)
-      .replace(
-        '#include <begin_vertex>',
-        `#include <begin_vertex>\n vCozyWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\n vCozyUv = uv;`,
-      )
+    let vertexShader = ensureCozyUvVarying(shader.vertexShader, 'vertex')
+    vertexShader = vertexShader.replace('#include <common>', `#include <common>\n${VERT_DECL}`)
+    vertexShader = ensureCozyUvAssignment(vertexShader)
+    shader.vertexShader = vertexShader.replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>\n vCozyWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
+    )
 
-    shader.fragmentShader = shader.fragmentShader
+    let fragmentShader = ensureCozyUvVarying(shader.fragmentShader, 'fragment')
+    shader.fragmentShader = fragmentShader
       .replace('#include <common>', `#include <common>\n${FRAG_DECL}`)
+      .replace(/void\s+main\s*\(\s*\)/, `${COZY_UV_CHUNK}\nvoid main()`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${BLEND_CHUNK}\n${ARTWORK_CHUNK}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${ROUGH_CHUNK}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${BUMP_CHUNK}`)
   }
 
-  // Identical shader source for every instance → one compiled program.
-  material.customProgramCacheKey = () => 'cozy-standard-v1'
+  // Identical shader source and defines for every instance → one compiled program.
+  material.customProgramCacheKey = () => 'cozy-standard-v2'
 
   return material
 }
@@ -255,6 +317,7 @@ export function setArtwork(
   texture: THREE.Texture | null,
   mixValue = 1,
 ) {
+  enableCozyUv(material)
   const uniforms = material.userData.cozy
   uniforms.uArtworkTex.value = texture ?? getWhitePixel()
   uniforms.uArtworkHasTex.value = texture ? 1 : 0
@@ -263,6 +326,7 @@ export function setArtwork(
 
 /** Push a full surface style (color + roughness + texture) into a material. */
 export function applySurfaceStyle(material: CozyMaterial, style: SurfaceStyle) {
+  enableCozyUv(material)
   material.color.set(style.color)
   material.roughness = style.roughness
   material.metalness = style.metalness
@@ -271,6 +335,7 @@ export function applySurfaceStyle(material: CozyMaterial, style: SurfaceStyle) {
 
 /** Colour the frame of a picture part without touching its artwork. */
 export function applyFrameColor(material: CozyMaterial, color: string) {
+  enableCozyUv(material)
   material.color.set(color)
 }
 

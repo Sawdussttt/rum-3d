@@ -35,7 +35,7 @@ const menu = await page.evaluate(() => ({
     (b.textContent || '').includes('Настройки'),
   ),
   // the main screen must not mention photo compression at all
-  hasPhotoNotice: document.body.innerText.includes('ужимается до'),
+  hasPhotoNotice: document.body.innerText.includes('Сжатие фотографии'),
   hasNoticeCheckbox: !!document.querySelector('input[type="checkbox"]'),
 }))
 
@@ -492,7 +492,7 @@ function makeSolidPng(width, height, [r, g, b]) {
   return PNG.sync.write(png)
 }
 
-// ————— Photo upload: warning (with "don't show again") → cropper → apply —————
+// ————— Photo upload: no compression warning → cropper → apply —————
 let photo = null
 try {
   // select the painting so the inspector shows the artwork picker
@@ -509,22 +509,19 @@ try {
   await input.setInputFiles({ name: 'probe-photo.png', mimeType: 'image/png', buffer })
   await page.waitForTimeout(600)
 
-  // 1) the compression warning must appear, with its checkbox
+  // 1) there is no compression warning or persistent notice flag;
+  // the cropper opens directly after the file is selected.
   const warning = await page.evaluate(() => ({
-    text: document.body.innerText.includes('ужимается до'),
+    text: document.body.innerText.includes('Сжатие фотографии'),
     checkboxes: document.querySelectorAll('input[type="checkbox"]').length,
     continueButton: [...document.querySelectorAll('button')].some((b) =>
       (b.textContent || '').includes('Продолжить'),
     ),
+    cropperOpen: [...document.querySelectorAll('div')].some((d) => d.style.cursor === 'grab'),
   }))
-
-  // 2) dismiss it permanently, then continue → cropper
-  await page.locator('input[type="checkbox"]').last().click()
-  await page.getByRole('button', { name: 'Продолжить' }).click()
   await page.waitForTimeout(900)
-  const flag = await page.evaluate(() => window.localStorage.getItem('homi_hide_photo_notice'))
 
-  // 3) cropper: box must keep the frame aspect (0.9 / 0.67) and start centred
+  // 2) cropper: box must keep the frame aspect (0.9 / 0.67) and start centred
   const cropper = await page.evaluate(() => {
     const frame = [...document.querySelectorAll('div')].find((d) => d.style.cursor === 'grab')
     if (!frame) return { found: false }
@@ -577,7 +574,6 @@ try {
 
   photo = {
     warning,
-    flag,
     cropper,
     clamp,
     result: await page.evaluate(async () => {
@@ -597,7 +593,7 @@ try {
   photo = { error: String(error) }
 }
 
-// 6) second upload must NOT warn again (flag persisted)
+// 6) a second upload must also open the cropper without a warning
 try {
   const input = page.locator('input[type="file"][accept="image/*"]')
   await input.setInputFiles({
@@ -607,7 +603,7 @@ try {
   })
   await page.waitForTimeout(800)
   const secondWarning = await page.evaluate(() => ({
-    text: document.body.innerText.includes('ужимается до'),
+    text: document.body.innerText.includes('Сжатие фотографии'),
     cropperOpen: !!document.querySelector('div[style*="cursor: grab"]') ||
       [...document.querySelectorAll('div')].some((d) => d.style.cursor === 'grab'),
   }))

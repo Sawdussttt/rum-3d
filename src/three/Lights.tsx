@@ -135,6 +135,15 @@ export function RendererSetup() {
 }
 
 export function SceneLights() {
+  const { gl } = useThree()
+  const shadowMapSize = useMemo(() => {
+    const deviceMemory = typeof navigator === 'undefined'
+      ? undefined
+      : (navigator as Navigator & { deviceMemory?: number }).deviceMemory
+    const lowMemoryGPU = gl.capabilities.maxTextureSize < 4096
+    const lowDeviceMemory = deviceMemory !== undefined && deviceMemory <= 4
+    return lowMemoryGPU || lowDeviceMemory ? 512 : 1024
+  }, [gl])
   const objects = useRoomStore((state) => state.objects)
   const lighting = useRoomStore((state) => state.lighting)
   const preset = useLightingPreset()
@@ -170,8 +179,8 @@ export function SceneLights() {
         intensity={sunIntensity}
         color={sunColor}
         castShadow={lighting.windowLight}
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
+        shadow-mapSize-width={shadowMapSize}
+        shadow-mapSize-height={shadowMapSize}
         shadow-camera-left={-5.5}
         shadow-camera-right={5.5}
         shadow-camera-top={5.5}

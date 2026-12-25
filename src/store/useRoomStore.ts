@@ -3,7 +3,8 @@ import { getCatalogItem } from '../data/catalog'
 import { lightingStateFromPreset } from '../data/lighting'
 import { paletteById } from '../data/palettes'
 import { presetById, roomPresets } from '../data/presets'
-import { findFreeSpot, FOOTPRINTS, nextId, textureDefaultsFor, createSceneObject, createPartStyle } from '../lib/factory'
+import { findFreeSpot, FOOTPRINTS, nextId, textureDefaultsFor, createSceneObject } from '../lib/factory'
+import { validateRoomImport } from '../lib/roomImport'
 import {
   innerBounds,
   validateAndFitPreset,
@@ -589,53 +590,22 @@ export const useRoomStore = create<RoomStore>()((set, get) => {
     canRedo: () => get().future.length > 0,
 
     importSnapshot: (data) => {
-      if (!data || typeof data !== 'object') return false
-      const payload = data as { objects?: unknown; surfaces?: unknown; lighting?: unknown; presetId?: unknown }
-      if (!Array.isArray(payload.objects) || !payload.surfaces || typeof payload.surfaces !== 'object') return false
-      const surfaces = payload.surfaces as Record<string, SurfaceStyle>
-      if (!surfaces.floor || !surfaces.wallBack || !surfaces.wallLeft) return false
-
-      const objects: SceneObject[] = payload.objects
-        .filter((raw): raw is Record<string, unknown> => !!raw && typeof raw === 'object')
-        .map((raw, index) => {
-          const type = typeof raw.type === 'string' ? raw.type : 'sofa'
-          const def = getCatalogItem(type)
-          const parts: Record<string, SurfaceStyle> = {}
-          const rawParts = (raw.parts ?? {}) as Record<string, SurfaceStyle>
-          for (const partDef of def.parts) {
-            parts[partDef.id] = rawParts[partDef.id]
-              ? { ...createPartStyle(partDef), ...rawParts[partDef.id] }
-              : createPartStyle(partDef)
-          }
-          return {
-            id: typeof raw.id === 'string' ? raw.id : `imported-${index}`,
-            type,
-            name: typeof raw.name === 'string' ? raw.name : def.name,
-            x: Number(raw.x ?? 0),
-            y: Number(raw.y ?? 0),
-            z: Number(raw.z ?? 0),
-            mount: def.mount,
-            wall: raw.wall === 'left' ? 'left' : def.mount === 'wall' ? 'back' : undefined,
-            rotation: Number(raw.rotation ?? 0),
-            scale: Number(raw.scale ?? 1),
-            parts,
-          }
-        })
-
+      // Validate the complete payload before recording history or changing any
+      // state. A bad file therefore leaves the current room untouched.
+      const result = validateRoomImport(data)
+      if (!result.ok) return false
+      const next = result.value
       record('import', 0)
-      // Imported scenes get the same treatment as presets: nothing may end up
-      // inside a wall or hanging over the platform edge.
-      const fitted = validateAndFitPreset(objects)
-      set({
-        objects: fitted.objects,
-        surfaces,
-        presetId: typeof payload.presetId === 'string' ? payload.presetId : 'custom',
+      set((state) => ({
+        objects: clone(next.objects),
+        surfaces: clone(next.surfaces),
+        presetId: next.presetId,
+        lighting: next.lighting ? clone(next.lighting) : state.lighting,
         selectedId: null,
         selectedPart: null,
-      })
-      if (payload.lighting && typeof payload.lighting === 'object') {
-        set({ lighting: { ...get().lighting, ...(payload.lighting as LightingState) } })
-      }
+        dragId: null,
+        dragSource: null,
+      }))
       return true
     },
 

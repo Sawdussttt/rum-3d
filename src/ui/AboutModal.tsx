@@ -3,6 +3,8 @@ import { useSettingsStore } from '../store/useSettingsStore'
 import { useT } from '../i18n'
 import { HOMI_COLORS, HomiWordmark } from './HomiLogo'
 
+const APP_VERSION = '1.3.0'
+
 /** «О программе» — the product name, version and logo. */
 export function AboutModal({ onClose }: { onClose: () => void }) {
   const t = useT()
@@ -23,8 +25,8 @@ export function AboutModal({ onClose }: { onClose: () => void }) {
         <div className="mb-3 flex justify-center">
           <HomiWordmark size={230} className="h-auto w-[230px] max-w-full" />
         </div>
-        <p className="font-display text-[15px] text-cream-50">{t('app.fullName')}</p>
-        <p className="mt-1 text-[11px] text-muted">{language === 'en' ? 'Version 1.2.6' : 'Версия 1.2.6'}</p>
+        <p className="font-display text-[15px] text-cream-50">Homi 3D Room Builder</p>
+        <p className="mt-1 text-[11px] text-muted">{language === 'en' ? `Version ${APP_VERSION}` : `Версия ${APP_VERSION}`}</p>
 
         <div className="mt-4 space-y-1 text-[10.5px] leading-relaxed text-muted">
           <p>{language === 'en' ? 'A cosy 3D room builder.' : 'Уютный 3D-конструктор комнаты.'}</p>

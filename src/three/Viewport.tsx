@@ -20,6 +20,8 @@ import { PickBadge } from './PickBadge'
 import { checkRoomBounds, objectBounds, validateAndFitPreset } from '../lib/roomBounds'
 import { pickObjects } from './picking'
 import type { SceneObject } from '../types'
+import { getHomiApi, responseError } from '../lib/electron'
+import { registerSceneCapture } from '../lib/sceneCapture'
 
 function SceneBackground() {
   const preset = useLightingPreset()
@@ -178,7 +180,31 @@ function DebugBridge() {
   return null
 }
 
-/** Renders one extra frame and downloads the canvas as PNG. */
+/** Expose only a small thumbnail, never the WebGL canvas itself. */
+function CaptureBridge() {
+  const { gl } = useThree()
+
+  useEffect(
+    () =>
+      registerSceneCapture(() => {
+        const source = gl.domElement
+        if (!source.width || !source.height) return null
+        const scale = Math.min(1, 640 / source.width, 360 / source.height)
+        const canvas = document.createElement('canvas')
+        canvas.width = Math.max(1, Math.round(source.width * scale))
+        canvas.height = Math.max(1, Math.round(source.height * scale))
+        const context = canvas.getContext('2d')
+        if (!context) return null
+        context.drawImage(source, 0, 0, canvas.width, canvas.height)
+        return canvas.toDataURL('image/png')
+      }),
+    [gl],
+  )
+
+  return null
+}
+
+/** Renders one extra frame and exports the canvas as PNG. */
 function ScreenshotBridge() {
   const { gl } = useThree()
   const tick = useUIStore((state) => state.screenshotTick)
@@ -189,12 +215,28 @@ function ScreenshotBridge() {
       // preserveDrawingBuffer keeps the last composed frame readable, including
       // bloom + vignette, so no extra render pass is needed here.
       const dataUrl = gl.domElement.toDataURL('image/png')
-      const link = document.createElement('a')
       const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')
-      link.download = `cozy-room-${stamp}.png`
-      link.href = dataUrl
-      link.click()
-      useUIStore.getState().notify('PNG со сценой сохранён', 'success')
+      const defaultName = `cozy-room-${stamp}`
+      const api = getHomiApi()
+      const notify = useUIStore.getState().notify
+
+      if (!api) {
+        // UI-only Vite debugging fallback; Electron always uses the native dialog.
+        const link = document.createElement('a')
+        link.download = `${defaultName}.png`
+        link.href = dataUrl
+        link.click()
+        notify('PNG со сценой сохранён', 'success')
+        return
+      }
+
+      void api.files
+        .exportPng({ dataUrl, defaultName })
+        .then((result) => {
+          if (!result.ok) notify(`Не удалось сохранить PNG: ${responseError(result, 'unknown error')}`, 'warn')
+          else if (!result.canceled) notify(`PNG сохранён: ${result.path ?? defaultName}`, 'success')
+        })
+        .catch((error: unknown) => notify(`Не удалось сохранить PNG: ${String(error)}`, 'warn'))
     }, 120)
     return () => window.clearTimeout(timer)
   }, [tick, gl])
@@ -240,6 +282,7 @@ export function Viewport() {
       <SelectedTransformControls />
       <Effects />
       <ShadowUpdater />
+        <CaptureBridge />
         <ScreenshotBridge />
         <DebugBridge />
         <PickBadge target={badgeRef} />

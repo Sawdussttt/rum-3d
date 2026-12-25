@@ -4,6 +4,7 @@ import { HelpModal } from './ui/HelpModal'
 import { LeftCatalog } from './ui/LeftCatalog'
 import { MainMenu } from './ui/MainMenu'
 import { RightPanel } from './ui/RightPanel'
+import { SavedRoomsModal } from './ui/SavedRoomsModal'
 import { Toast } from './ui/Toast'
 import { TopBar } from './ui/TopBar'
 import { ViewportOverlay } from './ui/ViewportOverlay'
@@ -27,6 +28,7 @@ export default function App() {
       <Toast />
       <HelpModal />
       <MainMenu />
+      <SavedRoomsModal />
     </div>
   )
 }

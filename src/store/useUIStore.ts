@@ -37,6 +37,8 @@ interface UIStore {
   toggleGrid: () => void
   helpOpen: boolean
   setHelpOpen: (open: boolean) => void
+  savedRoomsOpen: boolean
+  setSavedRoomsOpen: (open: boolean) => void
   toast: Toast | null
   notify: (text: string, tone?: Toast['tone']) => void
   screenshotTick: number
@@ -68,6 +70,8 @@ export const useUIStore = create<UIStore>()((set) => ({
   toggleGrid: () => set((s) => ({ gridVisible: !s.gridVisible })),
   helpOpen: false,
   setHelpOpen: (open) => set({ helpOpen: open }),
+  savedRoomsOpen: false,
+  setSavedRoomsOpen: (open) => set({ savedRoomsOpen: open }),
   toast: null,
   notify: (text, tone = 'info') => {
     toastId += 1

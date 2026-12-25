@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Play, Settings as SettingsIcon, Sparkles } from 'lucide-react'
+import { FolderOpen, Play, Settings as SettingsIcon, Sparkles } from 'lucide-react'
 import { useSettingsStore } from '../store/useSettingsStore'
+import { useUIStore } from '../store/useUIStore'
 import { audioEngine } from '../audio/audioEngine'
 import { useT } from '../i18n'
 import { HomiWordmark } from './HomiLogo'
@@ -59,6 +60,8 @@ function MainScreen({ onClose }: { onClose: () => void }) {
   const t = useT()
   const musicOn = useSettingsStore((state) => state.musicOn)
   const musicVolume = useSettingsStore((state) => state.musicVolume)
+  const language = useSettingsStore((state) => state.language)
+  const setSavedRoomsOpen = useUIStore((state) => state.setSavedRoomsOpen)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
 
@@ -95,6 +98,14 @@ function MainScreen({ onClose }: { onClose: () => void }) {
           >
             <Play size={16} className="text-ember-300 transition group-hover:scale-110" />
             {t('menu.moyHomi')}
+          </button>
+          <button
+            type="button"
+            onClick={() => setSavedRoomsOpen(true)}
+            className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-5 py-2.5 text-[13px] text-cream-100/85 transition hover:border-white/20 hover:text-cream-50"
+          >
+            <FolderOpen size={14} className="text-ember-300" />
+            {language === 'en' ? 'Saved rooms' : 'Сохранённые комнаты'}
           </button>
           <button
             type="button"

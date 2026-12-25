@@ -6,6 +6,7 @@ import {
   HelpCircle,
   Home,
   ImageDown,
+  Library,
   Menu,
   Redo2,
   RotateCcw,
@@ -18,12 +19,14 @@ import {
 import { useEffect, useRef, useState } from 'react'
 import { presetById, roomPresets } from '../data/presets'
 import { serializeRoom, useRoomStore } from '../store/useRoomStore'
+import { validateRoomImport } from '../lib/roomImport'
 import { useSettingsStore } from '../store/useSettingsStore'
 import { useUIStore } from '../store/useUIStore'
 import { audioEngine } from '../audio/audioEngine'
 import { persistSettings } from '../store/useSettingsStore'
 import { presetName, useT } from '../i18n'
 import { resetCamera } from '../three/CameraRig'
+import { getHomiApi, responseError } from '../lib/electron'
 import { HomiWordmark } from './HomiLogo'
 import { SettingsModal } from './SettingsModal'
 
@@ -150,6 +153,7 @@ export function TopBar() {
   const toggleGrid = useUIStore((state) => state.toggleGrid)
   const requestScreenshot = useUIStore((state) => state.requestScreenshot)
   const setHelpOpen = useUIStore((state) => state.setHelpOpen)
+  const setSavedRoomsOpen = useUIStore((state) => state.setSavedRoomsOpen)
   const setLeftOpen = useUIStore((state) => state.setLeftOpen)
   const setRightOpen = useUIStore((state) => state.setRightOpen)
   const notify = useUIStore((state) => state.notify)
@@ -161,21 +165,71 @@ export function TopBar() {
   const setMuted = useSettingsStore((state) => state.setMuted)
   const [settingsOpen, setSettingsOpen] = useState(false)
 
-  const saveProject = () => {
+  const saveProject = async () => {
     const payload = serializeRoom(useRoomStore.getState())
-    downloadFile(JSON.stringify(payload, null, 2), 'homi-room.json', 'application/json')
-    notify(language === 'en' ? 'Project saved as JSON' : 'Проект сохранён в JSON', 'success')
+    const content = JSON.stringify(payload, null, 2)
+    const api = getHomiApi()
+    if (!api) {
+      // The browser command is deliberately only a UI debugging fallback.
+      downloadFile(content, 'homi-room.json', 'application/json')
+      notify(language === 'en' ? 'Project saved as JSON' : 'Проект сохранён в JSON', 'success')
+      return
+    }
+    try {
+      const result = await api.files.exportRoom({ content, defaultName: 'homi-room' })
+      if (!result.ok) {
+        notify(`Не удалось сохранить проект: ${responseError(result, 'unknown error')}`, 'warn')
+      } else if (!result.canceled) {
+        notify(`Проект сохранён: ${result.path ?? 'homi-room.json'}`, 'success')
+      }
+    } catch (error) {
+      notify(`Не удалось сохранить проект: ${String(error)}`, 'warn')
+    }
+  }
+
+  const handleData = (data: unknown) => {
+    if (importSnapshot(data)) {
+      notify(language === 'en' ? 'Project loaded' : 'Проект загружен', 'success')
+      return
+    }
+    // importSnapshot is atomic; show the precise validation reason without
+    // changing the current scene when the file is rejected.
+    const validation = validateRoomImport(data)
+    const detail = validation.ok ? 'The scene could not be applied' : validation.error
+    notify(
+      language === 'en' ? `Project was not imported: ${detail}` : `Проект не загружен: ${detail}`,
+      'warn',
+    )
   }
 
   const handleFile = async (file: File) => {
     try {
       const text = await file.text()
-      const data = JSON.parse(text)
-      if (importSnapshot(data))
-        notify(language === 'en' ? 'Project loaded' : 'Проект загружен', 'success')
-      else notify(language === 'en' ? 'This does not look like a room project' : 'Файл не похож на проект комнаты', 'warn')
-    } catch {
-      notify(language === 'en' ? 'Could not read the JSON file' : 'Не удалось прочитать JSON', 'warn')
+      handleData(JSON.parse(text) as unknown)
+    } catch (error) {
+      const detail = error instanceof SyntaxError ? 'Invalid JSON syntax' : 'Could not read the JSON file'
+      notify(
+        language === 'en' ? `Could not import project: ${detail}` : `Не удалось импортировать проект: ${detail}`,
+        'warn',
+      )
+    }
+  }
+
+  const openProject = async () => {
+    const api = getHomiApi()
+    if (!api) {
+      fileRef.current?.click()
+      return
+    }
+    try {
+      const result = await api.files.importRoom()
+      if (!result.ok) {
+        notify(`Не удалось открыть проект: ${responseError(result, 'unknown error')}`, 'warn')
+      } else if (!result.canceled) {
+        handleData(result.data)
+      }
+    } catch (error) {
+      notify(`Не удалось открыть проект: ${String(error)}`, 'warn')
     }
   }
 
@@ -231,6 +285,14 @@ export function TopBar() {
         <button
           type="button"
           className="icon-btn"
+          title={language === 'en' ? 'Saved rooms' : 'Сохранённые комнаты'}
+          onClick={() => setSavedRoomsOpen(true)}
+        >
+          <Library size={15} />
+        </button>
+        <button
+          type="button"
+          className="icon-btn"
           title={t('menu.moyHomi')}
           onClick={() => setMenuOpen(true)}
         >
@@ -257,11 +319,11 @@ export function TopBar() {
         >
           <SlidersHorizontal size={15} />
         </button>
-        <button type="button" className="ghost-btn hidden md:inline-flex" onClick={() => fileRef.current?.click()}>
+        <button type="button" className="ghost-btn hidden md:inline-flex" onClick={() => void openProject()}>
           <FolderOpen size={14} />
           <span className="hidden xl:inline">{t('topbar.open')}</span>
         </button>
-        <button type="button" className="ghost-btn hidden md:inline-flex" onClick={saveProject}>
+        <button type="button" className="ghost-btn hidden md:inline-flex" onClick={() => void saveProject()}>
           <Save size={14} />
           <span className="hidden xl:inline">{t('topbar.save')}</span>
         </button>

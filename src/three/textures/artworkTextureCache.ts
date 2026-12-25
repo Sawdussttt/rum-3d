@@ -3,12 +3,11 @@ import { getArtworkCanvas } from './artworks'
 
 /**
  * Cache for painting pictures: 10 built-in designs plus user photos.
- * Photos are always downscaled to `MAX_PHOTO_EDGE` so the scene (and the JSON
- * export) stays light.
+ * Photos are silently downscaled only as a GPU-memory safeguard.
  */
-export const MAX_PHOTO_EDGE = 480
+export const MAX_PHOTO_EDGE = 1024
 
-const MAX_PHOTO_BYTES = 600 * 1024
+const MAX_PHOTO_BYTES = 900 * 1024
 
 const textureCache = new Map<string, THREE.Texture>()
 

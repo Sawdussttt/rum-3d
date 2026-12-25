@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { getHomiApi } from '../lib/electron'
 
 export type Language = 'ru' | 'en'
 
@@ -27,7 +28,7 @@ export interface SettingsStore {
   muted: boolean
   setMuted: (muted: boolean) => void
 
-  /** "Don't ask again" flags, keyed by notice id (e.g. `photo-compress`). */
+  /** Reserved for future optional notices. */
   dismissedNotices: Record<string, boolean>
   setNoticeDismissed: (id: string, dismissed: boolean) => void
 
@@ -36,28 +37,22 @@ export interface SettingsStore {
   setSplashDone: (done: boolean) => void
 }
 
-const STORAGE_KEY = 'homi-settings'
-
-function loadInitial(): Partial<SettingsStore> {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY)
-    if (!raw) return {}
-    const parsed = JSON.parse(raw) as Record<string, unknown>
-    return {
-      language: parsed.language === 'en' ? 'en' : 'ru',
-      musicOn: typeof parsed.musicOn === 'boolean' ? parsed.musicOn : false,
-      musicVolume: typeof parsed.musicVolume === 'number' ? parsed.musicVolume : 0.5,
-      soundsOn: typeof parsed.soundsOn === 'boolean' ? parsed.soundsOn : true,
-      soundsVolume: typeof parsed.soundsVolume === 'number' ? parsed.soundsVolume : 0.6,
-      muted: typeof parsed.muted === 'boolean' ? parsed.muted : false,
-      dismissedNotices:
-        parsed.dismissedNotices && typeof parsed.dismissedNotices === 'object'
-          ? (parsed.dismissedNotices as Record<string, boolean>)
-          : {},
-    }
-  } catch {
-    return {}
+function settingsPatch(value: Record<string, unknown>): Partial<SettingsStore> {
+  const patch: Partial<SettingsStore> = {}
+  if (value.language === 'en' || value.language === 'ru') patch.language = value.language
+  if (typeof value.musicOn === 'boolean') patch.musicOn = value.musicOn
+  if (typeof value.musicVolume === 'number' && Number.isFinite(value.musicVolume)) {
+    patch.musicVolume = Math.max(0, Math.min(1, value.musicVolume))
   }
+  if (typeof value.soundsOn === 'boolean') patch.soundsOn = value.soundsOn
+  if (typeof value.soundsVolume === 'number' && Number.isFinite(value.soundsVolume)) {
+    patch.soundsVolume = Math.max(0, Math.min(1, value.soundsVolume))
+  }
+  if (typeof value.muted === 'boolean') patch.muted = value.muted
+  if (value.dismissedNotices && typeof value.dismissedNotices === 'object' && !Array.isArray(value.dismissedNotices)) {
+    patch.dismissedNotices = value.dismissedNotices as Record<string, boolean>
+  }
+  return patch
 }
 
 export const useSettingsStore = create<SettingsStore>()((set) => ({
@@ -86,26 +81,35 @@ export const useSettingsStore = create<SettingsStore>()((set) => ({
   dismissedNotices: {},
   setNoticeDismissed: (id, dismissed) =>
     set((state) => ({ dismissedNotices: { ...state.dismissedNotices, [id]: dismissed } })),
-
-  ...loadInitial(),
 }))
 
-/** Persist the settings that should survive a restart. */
-export function persistSettings(state: SettingsStore) {
+/** Hydrate settings from the Electron profile; Vite keeps them in memory. */
+export async function hydrateSettings(): Promise<void> {
+  const api = getHomiApi()
+  if (!api) return
   try {
-    window.localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({
-        language: state.language,
-        musicOn: state.musicOn,
-        musicVolume: state.musicVolume,
-        soundsOn: state.soundsOn,
-        soundsVolume: state.soundsVolume,
-        muted: state.muted,
-        dismissedNotices: state.dismissedNotices,
-      }),
-    )
+    const result = await api.settings.load()
+    if (result.ok) useSettingsStore.setState(settingsPatch(result.settings))
   } catch {
-    /* storage is optional — ignore quota / privacy-mode errors */
+    // A missing or damaged optional settings file must not prevent startup.
   }
+}
+
+/** Persist settings through Electron IPC, never through browser storage. */
+export function persistSettings(state: SettingsStore) {
+  const api = getHomiApi()
+  if (!api) return
+  void api.settings
+    .save({
+      language: state.language,
+      musicOn: state.musicOn,
+      musicVolume: state.musicVolume,
+      soundsOn: state.soundsOn,
+      soundsVolume: state.soundsVolume,
+      muted: state.muted,
+      dismissedNotices: state.dismissedNotices,
+    })
+    .catch(() => {
+      // Settings are optional; a read-only profile should not crash the editor.
+    })
 }

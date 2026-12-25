@@ -1,7 +1,7 @@
 import type { CatalogItem } from '../types'
 
 /**
- * Two-level catalog navigation (The Sims 4 style):
+ * Two-level catalog navigation: zone first, object category second.
  *   layer 1 — zones / room types
  *   layer 2 — object categories inside the zone
  *
