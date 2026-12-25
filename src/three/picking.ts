@@ -78,6 +78,24 @@ const SAME_SPOT_PX = 10
 // several seconds. Keep the same-spot memory long enough for that workflow.
 const SAME_SPOT_MS = 10000
 
+function isRepeatedPick(ids: string[], x: number, y: number, now: number): boolean {
+  return (
+    lastPick !== null &&
+    lastPick.ids.length === ids.length &&
+    // Selection rings/outlines can change hit order without changing the
+    // actual candidates. Compare the set, not the incidental ray order.
+    lastPick.ids.every((id) => ids.includes(id)) &&
+    Math.abs(lastPick.x - x) <= SAME_SPOT_PX &&
+    Math.abs(lastPick.y - y) <= SAME_SPOT_PX &&
+    now - lastPick.time < SAME_SPOT_MS
+  )
+}
+
+/** Whether the next click at this position should advance the candidate cycle. */
+export function shouldCyclePick(candidates: PickCandidate[], x: number, y: number, now = Date.now()): boolean {
+  return candidates.length > 1 && isRepeatedPick(candidates.map((candidate) => candidate.id), x, y, now)
+}
+
 /**
  * Chooses which candidate a click should select.
  *
@@ -99,16 +117,7 @@ export function choosePickId(
     return null
   }
   const ids = candidates.map((candidate) => candidate.id)
-
-  const repeat =
-    lastPick !== null &&
-    lastPick.ids.length === ids.length &&
-    // Selection rings/outlines can change hit order without changing the
-    // actual candidates. Compare the set, not the incidental ray order.
-    lastPick.ids.every((id) => ids.includes(id)) &&
-    Math.abs(lastPick.x - x) <= SAME_SPOT_PX &&
-    Math.abs(lastPick.y - y) <= SAME_SPOT_PX &&
-    now - lastPick.time < SAME_SPOT_MS
+  const repeat = shouldCyclePick(candidates, x, y, now)
 
   let next: string
   if ((altKey || repeat) && ids.length > 1) {

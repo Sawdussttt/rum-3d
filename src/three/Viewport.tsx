@@ -15,7 +15,7 @@ import { CameraRig } from './CameraRig'
 import { DragController } from './DragController'
 import { RendererSetup, SceneLights, useLightingPreset } from './Lights'
 import { Room } from './Room'
-import { SceneObjects, SelectedTransformControls } from './SceneObjectView'
+import { PickCycleController, SceneObjects, SelectedTransformControls } from './SceneObjectView'
 import { PickBadge } from './PickBadge'
 import { checkRoomBounds, objectBounds, validateAndFitPreset } from '../lib/roomBounds'
 import { pickObjects } from './picking'
@@ -236,6 +236,7 @@ export function Viewport() {
       </Suspense>
       <CameraRig />
       <DragController />
+      <PickCycleController />
       <SelectedTransformControls />
       <Effects />
       <ShadowUpdater />

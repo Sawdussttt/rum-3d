@@ -8,7 +8,7 @@ import { useUIStore } from '../store/useUIStore'
 import { modelRegistry } from './models'
 import { SceneObjectProvider } from './parts'
 import { DEFAULT_WALL_FIT, WALL_FIT, minObjectY, wallDepthOffset } from '../lib/roomBounds'
-import { choosePickId, pickObjects } from './picking'
+import { choosePickId, pickObjects, shouldCyclePick } from './picking'
 
 const DEG = Math.PI / 180
 
@@ -205,6 +205,64 @@ export function SceneObjects() {
       ))}
     </group>
   )
+}
+
+/**
+ * TransformControls attaches native pointer listeners to the canvas. On a
+ * repeated click its invisible picker can therefore consume the event before
+ * R3F reaches the object below it. Handle only the *repeated* / Alt click in
+ * the parent capture phase, before either listener runs. Ordinary clicks keep
+ * the normal R3F + gizmo behaviour, so a gizmo drag still works on overlap.
+ */
+export function PickCycleController() {
+  const { gl, scene, camera } = useThree()
+
+  useEffect(() => {
+    const container = gl.domElement.parentElement
+    if (!container) return
+
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.button !== 0) return
+      const state = useRoomStore.getState()
+      if (state.dragId) return
+
+      const rect = gl.domElement.getBoundingClientRect()
+      if (rect.width === 0 || rect.height === 0) return
+      const raycaster = new THREE.Raycaster()
+      raycaster.setFromCamera(
+        new THREE.Vector2(
+          ((event.clientX - rect.left) / rect.width) * 2 - 1,
+          -((event.clientY - rect.top) / rect.height) * 2 + 1,
+        ),
+        camera,
+      )
+      const candidates = pickObjects(scene, raycaster.ray)
+      if (candidates.length < 2) return
+      const repeated = shouldCyclePick(candidates, event.clientX, event.clientY)
+      if (!repeated && !event.altKey) return
+
+      const nextId = choosePickId(
+        candidates,
+        state.selectedId,
+        event.clientX,
+        event.clientY,
+        event.altKey,
+      )
+      if (!nextId) return
+
+      // This is a selection click, not a gizmo drag. Stop it before it reaches
+      // the canvas, then use the same body-drag path as a normal object click.
+      event.stopPropagation()
+      event.preventDefault()
+      state.selectObject(nextId)
+      state.beginDrag(nextId, 'body')
+    }
+
+    container.addEventListener('pointerdown', onPointerDown, true)
+    return () => container.removeEventListener('pointerdown', onPointerDown, true)
+  }, [gl, scene, camera])
+
+  return null
 }
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
