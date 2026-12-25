@@ -73,7 +73,7 @@ export const OBJECT_HALF: Record<string, HalfExtents> = {
   'card-catalog': { x: 0.25, z: 0.3 },
   'books-stack': { x: 0.17, z: 0.15 },
   globe: { x: 0.15, z: 0.15 },
-  'coat-rack': { x: 0.24, z: 0.24 },
+  'coat-rack': { x: 0.28, z: 0.28 },
   'kitchen-counter': { x: 1.23, z: 0.32 },
   sofa: { x: 1.05, z: 0.48 },
   'sofa-corner': { x: 1.19, z: 1.1 },
@@ -183,7 +183,7 @@ export const WALL_MIN_Y: Record<string, number> = {
   'wall-shelf': -0.27, // diagonal bracket
   'kitchen-wall-cabinet': -0.37, // carcass
   'shoji-screen': -0.965, // frame
-  lantern: -0.395, // tassel
+  lantern: -0.39, // tassel
   blinds: -0.318, // bottom rail
   mirror: -0.547, // beaded rim
   'wall-clock': -0.27, // rim tube

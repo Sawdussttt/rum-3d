@@ -538,7 +538,6 @@ export const roomPresets: RoomPreset[] = [
           parts: {
             wood: { color: '#4A2E1E', textureId: 'oak-aged' },
             hat: { color: '#3B322C', textureId: 'velvet' },
-            coat: { color: '#5A6351', textureId: 'boucle' },
           },
         }),
         // ——— стены ———
@@ -801,7 +800,7 @@ export const roomPresets: RoomPreset[] = [
           parts: {
             vanity: { color: '#C9A987', textureId: 'oak' },
             basin: { color: '#F2E9DC' },
-            tap: { color: '#E2B44F' },
+            tap: { color: '#9EA3A8' },
             handles: { color: '#E2B44F' },
           },
         }),

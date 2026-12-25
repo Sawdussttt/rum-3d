@@ -316,7 +316,7 @@ export const extraCatalog: CatalogItem[] = [
     [
       part('vanity', 'Тумба', '#8B5E3C', { defaultTextureId: 'oak-aged' }),
       part('basin', 'Раковина', '#F2E9DC', { role: 'stone', roughness: 0.25 }),
-      part('tap', 'Смеситель', '#E2B44F', { role: 'metal', metalness: 0.9, roughness: 0.2 }),
+      part('tap', 'Смеситель', '#9EA3A8', { role: 'metal', metalness: 0.9, roughness: 0.2 }),
       part('handles', 'Ручки', '#E2B44F', { role: 'metal', metalness: 0.85, roughness: 0.3 }),
     ],
     F(['bathroom'], ['plumbing', 'furniture'], ['sink', 'раковина', 'тумба под раковину', 'vanity']),
@@ -448,12 +448,11 @@ export const extraCatalog: CatalogItem[] = [
   item(
     'coat-rack',
     'Напольная вешалка',
-    'Вешалка с шляпой и плащом',
+    'Вешалка с шляпой и шестью крючками',
     'floor',
     [
       part('wood', 'Дерево', '#6E473B', { defaultTextureId: 'oak-aged' }),
       part('hat', 'Шляпа', '#3B322C', { role: 'accent', roughness: 0.8 }),
-      part('coat', 'Плащ', '#5A6351', { role: 'upholstery', roughness: 0.9 }),
     ],
     F(['study', 'living', 'bedroom'], ['furniture'], ['coat rack', 'вешалка']),
   ),

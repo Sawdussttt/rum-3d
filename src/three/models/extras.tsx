@@ -5,7 +5,8 @@
  */
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
-import { PInstancedMesh, PMesh, PRounded } from '../parts'
+import { PInstancedMesh, PMesh, PRounded, type InstancedItem } from '../parts'
+import { roundedBasinGeometry, taperedTubeGeometry } from './geometry'
 
 const HALF_PI = Math.PI / 2
 
@@ -233,29 +234,101 @@ export function CardCatalog() {
 
 // ————————————————————————— Техника —————————————————————————
 
-export function Fridge() {
+interface MixerProps {
+  /** Height of the countertop or rear sink rim on which the flange rests. */
+  baseY: number
+  /** Z of the rear mounting point; the bowl is towards +Z. */
+  backZ: number
+  /** Z of the point over the centre of the bowl. */
+  bowlZ: number
+  /** Height of the bottom opening, inside the basin. */
+  spoutBottomY: number
+  riserHeight?: number
+}
+
+/** A connected mixer: flange, riser, gooseneck, downward nozzle and side lever. */
+function Mixer({ baseY, backZ, bowlZ, spoutBottomY, riserHeight = 0.2 }: MixerProps) {
+  const spout = useMemo(() => {
+    const riserBottom = baseY + 0.018
+    const riserTop = riserBottom + riserHeight
+    const spoutEndY = spoutBottomY + 0.04
+    const midZ = (backZ + bowlZ) / 2
+    const points = [
+      new THREE.Vector3(0, riserTop, backZ),
+      new THREE.Vector3(0, riserTop + 0.035, backZ + 0.015),
+      new THREE.Vector3(0, riserTop + 0.065, midZ),
+      new THREE.Vector3(0, riserTop + 0.025, bowlZ - 0.015),
+      new THREE.Vector3(0, spoutEndY + 0.06, bowlZ),
+      new THREE.Vector3(0, spoutEndY, bowlZ),
+    ]
+    return {
+      geometry: taperedTubeGeometry(points, 0.012, 0.012, 28, 10),
+      riserBottom,
+      riserTop,
+      spoutEndY,
+    }
+  }, [baseY, backZ, bowlZ, spoutBottomY, riserHeight])
+  useEffect(() => () => spout.geometry.dispose(), [spout.geometry])
+
   return (
     <group>
-      {/* carcass + plinth */}
-      <PRounded part="body" args={[0.72, 1.78, 0.68]} radius={0.025} position={[0, 0.99, 0]} />
-      <PMesh part="body" position={[0, 0.05, 0.01]}>
-        <boxGeometry args={[0.66, 0.1, 0.62]} />
+      {/* The flange bottom is exactly on the supporting surface. */}
+      <PMesh part="tap" position={[0, baseY + 0.009, backZ]}>
+        <cylinderGeometry args={[0.032, 0.036, 0.018, 20]} />
       </PMesh>
-      {/* doors: top fridge, bottom freezer */}
-      <PRounded part="doors" args={[0.68, 1.06, 0.035]} radius={0.012} position={[0, 1.42, 0.335]} />
-      <PRounded part="doors" args={[0.68, 0.6, 0.035]} radius={0.012} position={[0, 0.44, 0.335]} />
-      {/* recessed hinge line */}
-      <PMesh part="body" position={[0, 0.98, 0.34]}>
-        <boxGeometry args={[0.68, 0.012, 0.012]} />
+      <PMesh part="tap" position={[0, spout.riserBottom + riserHeight / 2, backZ]}>
+        <cylinderGeometry args={[0.014, 0.016, riserHeight, 14]} />
       </PMesh>
-      {[
-        [-0.26, 1.5, 0.34, 0.3],
-        [-0.26, 0.66, 0.34, 0.26],
-      ].map(([x, y, z, h]) => (
-        <PMesh key={y} part="handles" position={[x, y, z]}>
-          <capsuleGeometry args={[0.014, h, 4, 10]} />
-        </PMesh>
-      ))}
+      <PMesh part="tap" geometry={spout.geometry} />
+      {/* The last tube point and the nozzle top coincide. */}
+      <PMesh part="tap" position={[0, spoutBottomY + 0.02, bowlZ]}>
+        <cylinderGeometry args={[0.012, 0.014, 0.04, 14]} />
+      </PMesh>
+      {/* A side lever overlaps the riser slightly, so there is no floating handle. */}
+      <PMesh part="tap" position={[0.045, baseY + 0.09, backZ]} rotation={[0, 0, HALF_PI]}>
+        <capsuleGeometry args={[0.009, 0.07, 4, 8]} />
+      </PMesh>
+    </group>
+  )
+}
+
+export function Fridge() {
+  // The carcass is centred at z = -0.01, keeping the complete model inside
+  // the original 0.34 m half-depth footprint. Doors start 3 mm in front of it.
+  const bodyCenterZ = -0.01
+  const bodyFront = 0.31
+  const doorGap = 0.003
+  const doorThickness = 0.02
+  const doorZ = bodyFront + doorGap + doorThickness / 2
+  const doorFront = doorZ + doorThickness / 2
+  const handleZ = doorFront + 0.003
+  const bottomDoorBottom = 0.104
+  const bottomDoorHeight = 0.58
+  const middleGap = 0.004
+  const topDoorBottom = bottomDoorBottom + bottomDoorHeight + middleGap
+  const topDoorHeight = 1.876 - topDoorBottom
+
+  return (
+    <group>
+      {/* Carcass and plinth meet at y = 0.10 without overlapping. */}
+      <PRounded part="body" args={[0.72, 1.78, 0.64]} radius={0.025} position={[0, 0.99, bodyCenterZ]} />
+      <PRounded part="body" args={[0.66, 0.1, 0.58]} radius={0.012} position={[0, 0.05, bodyCenterZ]} />
+      {/* Two doors: 3 mm side clearance, 4 mm at the top/bottom and between doors. */}
+      <PRounded
+        part="doors"
+        args={[0.714, topDoorHeight, doorThickness]}
+        radius={0.008}
+        position={[0, topDoorBottom + topDoorHeight / 2, doorZ]}
+      />
+      <PRounded
+        part="doors"
+        args={[0.714, bottomDoorHeight, doorThickness]}
+        radius={0.008}
+        position={[0, bottomDoorBottom + bottomDoorHeight / 2, doorZ]}
+      />
+      {/* Vertical front plates stay inside the door width and height. */}
+      <PRounded part="handles" args={[0.016, 0.28, 0.006]} radius={0.003} position={[-0.27, 1.45, handleZ]} />
+      <PRounded part="handles" args={[0.016, 0.2, 0.006]} radius={0.003} position={[-0.27, 0.42, handleZ]} />
     </group>
   )
 }
@@ -483,6 +556,20 @@ export function Toilet() {
 }
 
 export function SinkVanity() {
+  const basinGeometry = useMemo(
+    () =>
+      roundedBasinGeometry({
+        width: 0.64,
+        depth: 0.38,
+        height: 0.075,
+        wall: 0.025,
+        bottom: 0.012,
+        cornerRadius: 0.14,
+      }),
+    [],
+  )
+  useEffect(() => () => basinGeometry.dispose(), [basinGeometry])
+
   return (
     <group>
       {/* carcass on a plinth */}
@@ -499,21 +586,18 @@ export function SinkVanity() {
           <capsuleGeometry args={[0.012, 0.1, 4, 10]} />
         </PMesh>
       ))}
-      {/* stone top + oval basin */}
+      {/* The top is at y = 0.81. This is a low, open vessel basin, not a dome. */}
       <PRounded part="basin" args={[1.0, 0.05, 0.56]} radius={0.02} position={[0, 0.785, 0]} />
-      <PMesh part="basin" position={[0, 0.83, 0.02]} scale={[1, 1, 0.72]}>
-        <sphereGeometry args={[0.22, 30, 18]} />
+      <PMesh part="basin" geometry={basinGeometry} position={[0, 0.81, 0.02]} side={THREE.DoubleSide} />
+      {/* Drain sits on the inner floor at y = 0.822. */}
+      <PMesh part="tap" position={[0, 0.824, 0.02]}>
+        <cylinderGeometry args={[0.035, 0.035, 0.004, 24]} />
       </PMesh>
-      {/* brass mixer */}
-      <PMesh part="tap" position={[0, 0.92, -0.19]}>
-        <cylinderGeometry args={[0.02, 0.024, 0.24, 12]} />
+      <PMesh part="basin" tint="#666666" position={[0, 0.827, 0.02]} rotation={[-HALF_PI, 0, 0]}>
+        <circleGeometry args={[0.022, 20]} />
       </PMesh>
-      <PMesh part="tap" position={[0, 1.04, -0.12]} rotation={[HALF_PI, 0, 0]}>
-        <torusGeometry args={[0.075, 0.018, 8, 20, Math.PI]} />
-      </PMesh>
-      <PMesh part="tap" position={[0, 1.04, -0.045]}>
-        <cylinderGeometry args={[0.018, 0.018, 0.05, 10]} />
-      </PMesh>
+      {/* Rear-centre mixer; its nozzle ends inside the bowl at z = 0.02. */}
+      <Mixer baseY={0.81} backZ={-0.215} bowlZ={0.02} spoutBottomY={0.835} />
     </group>
   )
 }
@@ -766,32 +850,50 @@ export function Blinds() {
 }
 
 export function CoatRack() {
+  const hookGeometry = useMemo(
+    () =>
+      taperedTubeGeometry(
+        [
+          new THREE.Vector3(0.018, 1.47, 0),
+          new THREE.Vector3(0.07, 1.47, 0),
+          new THREE.Vector3(0.14, 1.48, 0),
+          new THREE.Vector3(0.18, 1.52, 0),
+          new THREE.Vector3(0.19, 1.58, 0),
+        ],
+        0.012,
+        0.008,
+        20,
+        8,
+      ),
+    [],
+  )
+  useEffect(() => () => hookGeometry.dispose(), [hookGeometry])
+
   return (
     <group>
-      <PMesh part="wood" position={[0, 0.8, 0]}>
-        <cylinderGeometry args={[0.022, 0.03, 1.6, 10]} />
+      {/* Weighted round foot and a perfectly vertical central pole. */}
+      <PMesh part="wood" position={[0, 0.025, 0]}>
+        <cylinderGeometry args={[0.24, 0.26, 0.05, 32]} />
       </PMesh>
-      <PMesh part="wood" position={[0, 0.03, 0]}>
-        <cylinderGeometry args={[0.2, 0.24, 0.06, 20]} />
+      <PMesh part="wood" position={[0, 0.85, 0]}>
+        <cylinderGeometry args={[0.018, 0.022, 1.6, 16]} />
       </PMesh>
-      {[0, 1, 2, 3, 4].map((index) => {
-        const angle = (index / 5) * Math.PI * 2
-        return (
-          <PMesh
-            key={index}
-            part="wood"
-            position={[Math.cos(angle) * 0.14, 1.5, Math.sin(angle) * 0.14]}
-            rotation={[0, -angle, Math.PI / 2.4]}
-          >
-            <cylinderGeometry args={[0.012, 0.012, 0.16, 8]} />
-          </PMesh>
-        )
-      })}
-      <PMesh part="coat" position={[0.1, 1.0, 0.02]} rotation={[0, 0, 0.12]}>
-        <coneGeometry args={[0.14, 0.6, 12, 1, true]} />
+      <PMesh part="wood" position={[0, 1.47, 0]}>
+        <cylinderGeometry args={[0.027, 0.027, 0.04, 20]} />
       </PMesh>
-      <PMesh part="hat" position={[-0.12, 1.56, 0.04]}>
-        <cylinderGeometry args={[0.09, 0.1, 0.06, 18]} />
+      <PMesh part="wood" position={[0, 1.65, 0]}>
+        <sphereGeometry args={[0.025, 16, 10]} />
+      </PMesh>
+      {/* Six identical, gently upturned hooks share the pole collar. */}
+      {Array.from({ length: 6 }, (_, index) => (
+        <PMesh key={index} part="wood" geometry={hookGeometry} rotation={[0, (index * Math.PI) / 3, 0]} />
+      ))}
+      {/* The hat hangs on the negative-X hook, well away from the pole. */}
+      <PMesh part="hat" position={[-0.19, 1.58, 0]}>
+        <cylinderGeometry args={[0.065, 0.065, 0.012, 20]} />
+      </PMesh>
+      <PMesh part="hat" position={[-0.19, 1.615, 0]}>
+        <cylinderGeometry args={[0.04, 0.045, 0.06, 20]} />
       </PMesh>
     </group>
   )
@@ -984,30 +1086,142 @@ export function VaseBranches() {
 }
 
 export function SakuraBranch() {
+  const vaseGeometry = useMemo(() => {
+    const profile: [number, number][] = [
+      [0, 0],
+      [0.052, 0],
+      [0.065, 0.018],
+      [0.078, 0.1],
+      [0.074, 0.17],
+      [0.06, 0.235],
+      [0.052, 0.235],
+      [0.052, 0.2],
+      [0.064, 0.12],
+      [0.044, 0.025],
+      [0, 0.025],
+    ]
+    return new THREE.LatheGeometry(
+      profile.map(([radius, y]) => new THREE.Vector2(radius, y)),
+      40,
+    )
+  }, [])
+  const flowerGeometry = useMemo(() => new THREE.IcosahedronGeometry(0.012, 1), [])
+
+  const branches = useMemo(() => {
+    const mainSpecs: { points: THREE.Vector3[]; start: number; end: number }[] = [
+      {
+        start: 0.009,
+        end: 0.002,
+        points: [
+          new THREE.Vector3(0, 0.035, 0),
+          new THREE.Vector3(0, 0.16, 0),
+          new THREE.Vector3(-0.015, 0.25, 0.005),
+          new THREE.Vector3(-0.07, 0.38, 0.02),
+          new THREE.Vector3(-0.13, 0.52, 0.04),
+          new THREE.Vector3(-0.18, 0.66, 0.06),
+        ],
+      },
+      {
+        start: 0.009,
+        end: 0.002,
+        points: [
+          new THREE.Vector3(0, 0.035, 0),
+          new THREE.Vector3(0, 0.16, 0),
+          new THREE.Vector3(0.015, 0.25, -0.005),
+          new THREE.Vector3(0.06, 0.39, -0.025),
+          new THREE.Vector3(0.12, 0.53, -0.04),
+          new THREE.Vector3(0.17, 0.67, -0.02),
+        ],
+      },
+      {
+        start: 0.008,
+        end: 0.002,
+        points: [
+          new THREE.Vector3(0, 0.035, 0),
+          new THREE.Vector3(0, 0.16, 0),
+          new THREE.Vector3(0.005, 0.25, 0.015),
+          new THREE.Vector3(-0.02, 0.39, 0.07),
+          new THREE.Vector3(-0.04, 0.53, 0.12),
+          new THREE.Vector3(0.01, 0.65, 0.17),
+        ],
+      },
+    ]
+    const main = mainSpecs.map((spec) => ({
+      curve: new THREE.CatmullRomCurve3(spec.points, false, 'centripetal'),
+      geometry: taperedTubeGeometry(spec.points, spec.start, spec.end, 28, 8),
+      isTwig: false,
+    }))
+    const twigs = main.flatMap((branch, branchIndex) =>
+      [0.52, 0.72].map((t, twigIndex) => {
+        const start = branch.curve.getPointAt(t)
+        const tangent = branch.curve.getTangentAt(t).normalize()
+        const side = new THREE.Vector3(-tangent.z, 0, tangent.x)
+        if (side.lengthSq() < 0.0001) side.set(1, 0, 0)
+        side
+          .normalize()
+          .multiplyScalar((branchIndex % 2 === 0 ? 1 : -1) * (twigIndex === 0 ? 1 : -1) * 0.065)
+        const end = start
+          .clone()
+          .add(side)
+          .add(new THREE.Vector3(0, 0.065, (twigIndex === 0 ? 1 : -1) * 0.015))
+        const middle = start.clone().lerp(end, 0.5).add(new THREE.Vector3(0, 0.025, 0))
+        const points = [start, middle, end]
+        return {
+          curve: new THREE.CatmullRomCurve3(points, false, 'centripetal'),
+          geometry: taperedTubeGeometry(points, 0.004, 0.0015, 14, 6),
+          isTwig: true,
+        }
+      }),
+    )
+    return [...main, ...twigs]
+  }, [])
+
+  const flowerItems = useMemo(() => {
+    const items: InstancedItem[] = []
+    branches.forEach((branch, branchIndex) => {
+      const stops = branch.isTwig ? [0.35, 0.65, 0.9] : [0.55, 0.7, 0.84, 0.95]
+      stops.forEach((t, flowerIndex) => {
+        const point = branch.curve.getPointAt(t)
+        const tangent = branch.curve.getTangentAt(t)
+        const offset = new THREE.Vector3(-tangent.z, 0, tangent.x)
+        if (offset.lengthSq() < 0.0001) offset.set(1, 0, 0)
+        offset.normalize()
+        ;[-1, 1].forEach((side) => {
+          const p = point.clone().addScaledVector(offset, side * 0.016)
+          p.y += side === 1 ? 0.006 : -0.002
+          items.push({
+            position: [p.x, p.y, p.z],
+            scale: [0.78 + ((branchIndex + flowerIndex) % 3) * 0.1, 0.48, 0.78],
+            rotationZ: (branchIndex * 1.7 + flowerIndex * 0.9 + side) * 0.4,
+            tint: side === 1 ? '#FFFFFF' : '#F4C7D0',
+          })
+        })
+      })
+    })
+    return items
+  }, [branches])
+
+  useEffect(
+    () => () => {
+      vaseGeometry.dispose()
+      flowerGeometry.dispose()
+      branches.forEach((branch) => branch.geometry.dispose())
+    },
+    [branches, flowerGeometry, vaseGeometry],
+  )
+
   return (
     <group>
-      <PMesh part="vase" position={[0, 0.1, 0]}>
-        <cylinderGeometry args={[0.07, 0.05, 0.2, 16]} />
+      {/* Open, slightly tapered vase; branches begin on its inner floor. */}
+      <PMesh part="vase" geometry={vaseGeometry} side={THREE.DoubleSide} />
+      <PMesh part="vase" position={[0, 0.235, 0]} rotation={[HALF_PI, 0, 0]}>
+        <torusGeometry args={[0.056, 0.004, 8, 36]} />
       </PMesh>
-      {[0, 1, 2].map((index) => (
-        <PMesh
-          key={index}
-          part="branches"
-          position={[(index - 1) * 0.04, 0.34, 0]}
-          rotation={[0.1 * (index - 1), 0, 0.3 * (index - 1)]}
-        >
-          <cylinderGeometry args={[0.005, 0.007, 0.36, 6]} />
-        </PMesh>
+      {branches.map((branch, index) => (
+        <PMesh key={index} part="branches" geometry={branch.geometry} side={THREE.DoubleSide} />
       ))}
-      {[0, 1, 2, 3, 4].map((index) => (
-        <PMesh
-          key={index}
-          part="flowers"
-          position={[(index - 2) * 0.05, 0.42 + (index % 2) * 0.05, 0.02]}
-        >
-          <sphereGeometry args={[0.025, 8, 6]} />
-        </PMesh>
-      ))}
+      {/* Sixty small buds along the upper twigs, batched in one draw call. */}
+      <PInstancedMesh part="flowers" geometry={flowerGeometry} items={flowerItems} />
     </group>
   )
 }
@@ -1314,36 +1528,83 @@ export function ShojiScreen() {
   )
 }
 
-/** Red paper lantern on a wall hook. */
+/** Red paper lantern on a connected wall bracket. */
 export function Lantern() {
+  const centerY = -0.12
+  const centerZ = 0.02
+  const rx = 0.18
+  const ry = 0.207
+  const rz = 0.153
+  const ribGeometries = useMemo(
+    () =>
+      Array.from({ length: 6 }, (_, index) => {
+        const theta = (index / 6) * Math.PI * 2
+        const points = Array.from({ length: 17 }, (_, pointIndex) => {
+          const phi = -HALF_PI + (pointIndex / 16) * Math.PI
+          const radial = Math.max(0, Math.cos(phi)) * 1.018
+          return new THREE.Vector3(
+            rx * radial * Math.cos(theta),
+            centerY + ry * Math.sin(phi),
+            centerZ + rz * radial * Math.sin(theta),
+          )
+        })
+        return taperedTubeGeometry(points, 0.003, 0.003, 24, 6)
+      }),
+    [centerY, centerZ, rx, ry, rz],
+  )
+  useEffect(() => () => ribGeometries.forEach((geometry) => geometry.dispose()), [ribGeometries])
+  const parallels = [-0.1, 0, 0.1].map((dy) => {
+    const crossSection = Math.sqrt(Math.max(0, 1 - (dy / ry) ** 2))
+    return { dy, radius: rx * crossSection * 1.018, squash: rz / rx }
+  })
+
   return (
     <group>
-      {/* wall bracket + hook */}
-      <PMesh part="frame" position={[0, 0.14, -0.05]} rotation={[HALF_PI, 0, 0]}>
-        <cylinderGeometry args={[0.014, 0.014, 0.1, 8]} />
+      {/* Wall plate back is z = -0.17; the arm ends at the suspension cord. */}
+      <PMesh part="frame" position={[0, 0.18, -0.161]}>
+        <boxGeometry args={[0.08, 0.12, 0.018]} />
       </PMesh>
-      <PMesh part="frame" position={[0, 0.05, 0.02]}>
-        <cylinderGeometry args={[0.01, 0.01, 0.16, 8]} />
+      <PMesh part="frame" position={[0, 0.18, -0.066]} rotation={[HALF_PI, 0, 0]}>
+        <cylinderGeometry args={[0.009, 0.009, 0.172, 10]} />
       </PMesh>
-      {/* paper body — the paper is lit from inside, so it glows softly */}
-      <PMesh part="paper" glow={0.55} glowColor="#ffb08a" position={[0, -0.12, 0.02]} scale={[1, 1.12, 1]}>
-        <sphereGeometry args={[0.19, 28, 18]} />
+      <PMesh part="frame" position={[0, 0.146, centerZ]}>
+        <cylinderGeometry args={[0.008, 0.008, 0.068, 10]} />
       </PMesh>
-      {/* ribs */}
-      {[-0.2, -0.12, -0.04, 0.04].map((y) => (
-        <PMesh key={y} part="frame" position={[0, y, 0.02]} rotation={[HALF_PI, 0, 0]} scale={[1, 1, 0.6]}>
-          <torusGeometry args={[0.175, 0.006, 6, 30]} />
+      {/* Spheroid paper body. */}
+      <PMesh
+        part="paper"
+        glow={0.55}
+        glowColor="#ffb08a"
+        position={[0, centerY, centerZ]}
+        scale={[rx, ry, rz]}
+      >
+        <sphereGeometry args={[1, 32, 20]} />
+      </PMesh>
+      {/* Meridian ribs follow the spheroid all the way to both caps. */}
+      {ribGeometries.map((geometry, index) => (
+        <PMesh key={index} part="frame" geometry={geometry} />
+      ))}
+      {/* Parallels use the local spheroid radius, not a fixed floating ring. */}
+      {parallels.map(({ dy, radius, squash }) => (
+        <PMesh
+          key={dy}
+          part="frame"
+          position={[0, centerY + dy, centerZ]}
+          rotation={[HALF_PI, 0, 0]}
+          scale={[1, squash, 1]}
+        >
+          <torusGeometry args={[radius, 0.0035, 6, 40]} />
         </PMesh>
       ))}
-      {/* caps */}
-      <PMesh part="frame" position={[0, 0.06, 0.02]}>
-        <cylinderGeometry args={[0.07, 0.08, 0.035, 16]} />
+      {/* Caps meet the body at y = 0.087 and y = -0.327. */}
+      <PMesh part="frame" position={[0, centerY + ry + 0.0125, centerZ]}>
+        <cylinderGeometry args={[0.05, 0.06, 0.025, 20]} />
       </PMesh>
-      <PMesh part="frame" position={[0, -0.33, 0.02]}>
-        <cylinderGeometry args={[0.06, 0.05, 0.03, 16]} />
+      <PMesh part="frame" position={[0, centerY - ry - 0.0125, centerZ]}>
+        <cylinderGeometry args={[0.06, 0.05, 0.025, 20]} />
       </PMesh>
-      <PMesh part="frame" position={[0, -0.37, 0.02]}>
-        <cylinderGeometry args={[0.008, 0.008, 0.05, 6]} />
+      <PMesh part="frame" position={[0, -0.371, centerZ]}>
+        <cylinderGeometry args={[0.006, 0.006, 0.038, 8]} />
       </PMesh>
     </group>
   )
@@ -1440,38 +1701,34 @@ export function TowelShelf() {
 }
 
 
-/** Rectangular white kitchen sink with a chrome mixer — sits on the worktop. */
+/** Rectangular white kitchen basin with a connected chrome mixer. */
 export function KitchenSink() {
+  const basinGeometry = useMemo(
+    () =>
+      roundedBasinGeometry({
+        width: 0.68,
+        depth: 0.44,
+        height: 0.065,
+        wall: 0.018,
+        bottom: 0.012,
+        cornerRadius: 0.07,
+      }),
+    [],
+  )
+  useEffect(() => () => basinGeometry.dispose(), [basinGeometry])
+
   return (
     <group>
-      {/* rim lip resting on the worktop */}
-      <PRounded part="basin" args={[0.7, 0.035, 0.48]} radius={0.012} position={[0, 0.018, 0.03]} />
-      {/* bowl */}
-      <PRounded part="basin" args={[0.64, 0.14, 0.42]} radius={0.02} position={[0, 0.07, 0.03]} />
-      {/* inner cavity (seen from above) */}
-      <PMesh part="basin" position={[0, 0.085, 0.03]} side={THREE.BackSide}>
-        <boxGeometry args={[0.55, 0.12, 0.33]} />
+      {/* The underside rests on the worktop; the inner floor is 12 mm above it. */}
+      <PMesh part="basin" geometry={basinGeometry} position={[0, 0, 0.02]} side={THREE.DoubleSide} />
+      <PMesh part="tap" position={[0, 0.014, 0.02]}>
+        <cylinderGeometry args={[0.035, 0.035, 0.004, 24]} />
       </PMesh>
-      {/* drain */}
-      <PMesh part="tap" position={[0, 0.012, 0.03]} rotation={[-HALF_PI, 0, 0]}>
-        <circleGeometry args={[0.04, 20]} />
+      <PMesh part="basin" tint="#666666" position={[0, 0.017, 0.02]} rotation={[-HALF_PI, 0, 0]}>
+        <circleGeometry args={[0.022, 20]} />
       </PMesh>
-      {/* mixer behind the bowl */}
-      <PMesh part="tap" position={[0, 0.015, -0.24]}>
-        <cylinderGeometry args={[0.035, 0.045, 0.03, 16]} />
-      </PMesh>
-      <PMesh part="tap" position={[0, 0.16, -0.24]}>
-        <cylinderGeometry args={[0.018, 0.022, 0.26, 12]} />
-      </PMesh>
-      <PMesh part="tap" position={[0, 0.29, -0.15]} rotation={[HALF_PI, 0, 0]}>
-        <torusGeometry args={[0.09, 0.016, 8, 20, Math.PI]} />
-      </PMesh>
-      <PMesh part="tap" position={[0, 0.29, -0.06]}>
-        <cylinderGeometry args={[0.016, 0.016, 0.05, 10]} />
-      </PMesh>
-      <PMesh part="tap" position={[0.05, 0.2, -0.24]} rotation={[0, 0, -0.5]}>
-        <capsuleGeometry args={[0.011, 0.09, 4, 8]} />
-      </PMesh>
+      {/* The flange stands on the rear rim; the gooseneck ends over z = 0.04. */}
+      <Mixer baseY={0.065} backZ={-0.19} bowlZ={0.04} spoutBottomY={0.03} />
     </group>
   )
 }
