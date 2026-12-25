@@ -119,8 +119,8 @@ npm run electron:build    # npm run build + electron-builder --win
 
 | Файл | Что это |
 | --- | --- |
-| `Homi-1.2.5-win-x64-setup.exe` | классический установщик NSIS (можно выбрать папку, ярлыки) |
-| `Homi-1.2.5-win-x64-portable.exe` | портативная версия — запускается сразу, без установки |
+| `Homi-1.2.6-win-x64-setup.exe` | классический установщик NSIS (можно выбрать папку, ярлыки) |
+| `Homi-1.2.6-win-x64-portable.exe` | портативная версия — запускается сразу, без установки |
 
 Сборку под Windows удобно выполнять на Windows-машине или в CI на `windows-latest`.
 Подробная инструкция по установке и управлению — в `release/README_RELEASE.md`.

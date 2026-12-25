@@ -1,7 +1,7 @@
 {
   "name": "homi-3d-room-builder",
   "private": true,
-  "version": "1.2.5",
+  "version": "1.2.6",
   "description": "Homi — уютный 3D-конструктор комнаты (React + Three.js + Electron)",
   "author": "Sawdussttt",
   "type": "module",
