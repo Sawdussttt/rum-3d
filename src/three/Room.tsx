@@ -117,6 +117,8 @@ export function Room() {
           fadeStrength={1.4}
           followCamera={false}
           infiniteGrid={false}
+          // The grid is a visual helper, never a picking occluder.
+          raycast={() => null}
         />
       )}
     </group>

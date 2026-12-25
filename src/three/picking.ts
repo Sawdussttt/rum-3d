@@ -16,30 +16,43 @@ export interface PickCandidate {
  * the inner object's triangles are still intersected even when they are not
  * visible, so a cauldron dropped inside a nightstand can be picked.
  *
- * If the nearest hit is not a placed object (the transform gizmo, the floor,
- * a wall…) the pick is rejected — clicking a gizmo handle must never cycle
- * the selection.
+ * TransformControls lives in the same scene as the room, but its invisible
+ * picker meshes are not placed objects. They must be skipped: otherwise a
+ * selected object's gizmo hides every object underneath it and repeated
+ * clicks can never reach the cyclic picker. A real occluder (floor, wall,
+ * plinth) still ends the pick, so objects behind the room are not selected.
  */
 const _raycaster = new THREE.Raycaster()
 
 export function pickObjects(scene: THREE.Scene, ray: THREE.Ray): PickCandidate[] {
   _raycaster.ray.copy(ray)
   const hits = _raycaster.intersectObjects(scene.children, true)
-  if (hits.length === 0) return []
-
-  const first = hits[0]
-  const firstId = objectIdOf(first.object)
-  if (!firstId) return []
 
   const candidates: PickCandidate[] = []
   const seen = new Set<string>()
   for (const hit of hits) {
     const id = objectIdOf(hit.object)
-    if (!id || seen.has(id)) continue
-    seen.add(id)
-    candidates.push({ id, distance: hit.distance })
+    if (id) {
+      if (!seen.has(id)) {
+        seen.add(id)
+        candidates.push({ id, distance: hit.distance })
+      }
+      continue
+    }
+    if (isTransformControlsHit(hit.object)) continue
+    // The first genuine non-object surface occludes everything behind it.
+    break
   }
   return candidates
+}
+
+function isTransformControlsHit(object: THREE.Object3D): boolean {
+  let current: THREE.Object3D | null = object
+  while (current) {
+    if ((current as THREE.Object3D & { isTransformControls?: boolean }).isTransformControls) return true
+    current = current.parent
+  }
+  return false
 }
 
 function objectIdOf(object: THREE.Object3D): string | null {
