@@ -241,31 +241,40 @@ interface MixerProps {
   backZ: number
   /** Z of the point over the centre of the bowl. */
   bowlZ: number
-  /** Height of the bottom opening, inside the basin. */
+  /** Height of the clean, downward-facing cut at the spout tip. */
   spoutBottomY: number
   riserHeight?: number
 }
 
-/** A connected mixer: flange, riser, gooseneck, downward nozzle and side lever. */
-function Mixer({ baseY, backZ, bowlZ, spoutBottomY, riserHeight = 0.2 }: MixerProps) {
+/**
+ * A compact, connected mixer: flange, riser, one smooth gooseneck and a side
+ * lever. The tube itself ends in a clean cut — there is deliberately no separate
+ * nozzle, aerator or washer hanging below it.
+ */
+function Mixer({ baseY, backZ, bowlZ, spoutBottomY, riserHeight = 0.14 }: MixerProps) {
   const spout = useMemo(() => {
-    const riserBottom = baseY + 0.018
-    const riserTop = riserBottom + riserHeight
-    const spoutEndY = spoutBottomY + 0.04
+    const flangeHeight = 0.014
+    const riserBottom = baseY + 0.006
+    const riserTop = baseY + riserHeight
+    const spoutEndY = spoutBottomY
     const midZ = (backZ + bowlZ) / 2
+    const arch = Math.min(0.035, Math.max(0.018, (riserTop - spoutEndY) * 0.22))
+    const archY = riserTop + arch
     const points = [
-      new THREE.Vector3(0, riserTop, backZ),
-      new THREE.Vector3(0, riserTop + 0.035, backZ + 0.015),
-      new THREE.Vector3(0, riserTop + 0.065, midZ),
-      new THREE.Vector3(0, riserTop + 0.025, bowlZ - 0.015),
-      new THREE.Vector3(0, spoutEndY + 0.06, bowlZ),
+      // Start inside the riser so the two pieces never show a seam.
+      new THREE.Vector3(0, riserTop - 0.008, backZ),
+      new THREE.Vector3(0, riserTop + arch * 0.45, backZ + 0.012),
+      new THREE.Vector3(0, archY, midZ),
+      new THREE.Vector3(0, THREE.MathUtils.lerp(archY, spoutEndY, 0.58), bowlZ - 0.025),
+      new THREE.Vector3(0, THREE.MathUtils.lerp(archY, spoutEndY, 0.88), bowlZ),
+      // The last segment is vertical, giving a simple downward-facing cut.
       new THREE.Vector3(0, spoutEndY, bowlZ),
     ]
     return {
-      geometry: taperedTubeGeometry(points, 0.012, 0.012, 28, 10),
+      geometry: taperedTubeGeometry(points, 0.012, 0.012, 24, 10),
+      flangeHeight,
       riserBottom,
       riserTop,
-      spoutEndY,
     }
   }, [baseY, backZ, bowlZ, spoutBottomY, riserHeight])
   useEffect(() => () => spout.geometry.dispose(), [spout.geometry])
@@ -273,20 +282,16 @@ function Mixer({ baseY, backZ, bowlZ, spoutBottomY, riserHeight = 0.2 }: MixerPr
   return (
     <group>
       {/* The flange bottom is exactly on the supporting surface. */}
-      <PMesh part="tap" position={[0, baseY + 0.009, backZ]}>
-        <cylinderGeometry args={[0.032, 0.036, 0.018, 20]} />
+      <PMesh part="tap" position={[0, baseY + spout.flangeHeight / 2, backZ]}>
+        <cylinderGeometry args={[0.03, 0.034, spout.flangeHeight, 20]} />
       </PMesh>
-      <PMesh part="tap" position={[0, spout.riserBottom + riserHeight / 2, backZ]}>
-        <cylinderGeometry args={[0.014, 0.016, riserHeight, 14]} />
+      <PMesh part="tap" position={[0, (spout.riserBottom + spout.riserTop) / 2, backZ]}>
+        <cylinderGeometry args={[0.013, 0.015, spout.riserTop - spout.riserBottom, 14]} />
       </PMesh>
       <PMesh part="tap" geometry={spout.geometry} />
-      {/* The last tube point and the nozzle top coincide. */}
-      <PMesh part="tap" position={[0, spoutBottomY + 0.02, bowlZ]}>
-        <cylinderGeometry args={[0.012, 0.014, 0.04, 14]} />
-      </PMesh>
-      {/* A side lever overlaps the riser slightly, so there is no floating handle. */}
-      <PMesh part="tap" position={[0.045, baseY + 0.09, backZ]} rotation={[0, 0, HALF_PI]}>
-        <capsuleGeometry args={[0.009, 0.07, 4, 8]} />
+      {/* A short side lever overlaps the riser slightly, so there is no floating handle. */}
+      <PMesh part="tap" position={[0.036, baseY + 0.065, backZ]} rotation={[0, 0, HALF_PI]}>
+        <capsuleGeometry args={[0.007, 0.05, 4, 8]} />
       </PMesh>
     </group>
   )
@@ -493,6 +498,50 @@ function useFlutedOval(radiusTop: number, radiusBottom: number, height: number, 
   return geometry
 }
 
+/** Floor-standing brass filler beside the tub, with a short inward gooseneck. */
+function BathFiller() {
+  const spout = useMemo(() => {
+    const baseX = 1.03
+    const riserTop = 0.68
+    // The stand is outside the tub (x > 0.85). The last vertical segment ends
+    // over the open bowl, above the rim, and never crosses the rim itself.
+    const points = [
+      new THREE.Vector3(baseX, riserTop - 0.012, 0),
+      new THREE.Vector3(baseX - 0.012, 0.725, 0),
+      new THREE.Vector3(baseX - 0.075, 0.755, 0),
+      new THREE.Vector3(baseX - 0.17, 0.735, 0),
+      new THREE.Vector3(baseX - 0.3, 0.68, 0),
+      new THREE.Vector3(baseX - 0.3, 0.62, 0),
+    ]
+    return {
+      geometry: taperedTubeGeometry(points, 0.018, 0.016, 28, 10),
+      baseX,
+      riserTop,
+    }
+  }, [])
+  useEffect(() => () => spout.geometry.dispose(), [spout.geometry])
+
+  return (
+    <group>
+      {/* Weighted foot starts on the floor; the riser starts inside its top. */}
+      <PMesh part="tap" position={[spout.baseX, 0.02, 0]}>
+        <cylinderGeometry args={[0.06, 0.075, 0.04, 24]} />
+      </PMesh>
+      <PMesh part="tap" position={[spout.baseX, (0.04 + spout.riserTop) / 2, 0]}>
+        <cylinderGeometry args={[0.018, 0.022, spout.riserTop - 0.04, 16]} />
+      </PMesh>
+      <PMesh part="tap" geometry={spout.geometry} />
+      {/* A compact valve and lever project sideways from the stand. */}
+      <PMesh part="tap" position={[spout.baseX, 0.48, 0.025]} rotation={[HALF_PI, 0, 0]}>
+        <cylinderGeometry args={[0.026, 0.026, 0.05, 16]} />
+      </PMesh>
+      <PMesh part="tap" position={[spout.baseX, 0.48, 0.09]} rotation={[HALF_PI, 0, 0]}>
+        <capsuleGeometry args={[0.008, 0.06, 4, 8]} />
+      </PMesh>
+    </group>
+  )
+}
+
 export function Bathtub() {
   const squash = 0.47
   const outer = useFlutedOval(0.85, 0.76, 0.52, squash, 36)
@@ -516,16 +565,7 @@ export function Bathtub() {
       <PMesh part="water" position={[0, 0.44, 0]} rotation={[-HALF_PI, 0, 0]} scale={[1, squash, 1]}>
         <circleGeometry args={[0.74, 48]} />
       </PMesh>
-      {/* floor-standing brass filler */}
-      <PMesh part="tap" position={[0.98, 0.42, -0.28]}>
-        <cylinderGeometry args={[0.024, 0.03, 0.84, 12]} />
-      </PMesh>
-      <PMesh part="tap" position={[0.98, 0.86, -0.28]} rotation={[HALF_PI, 0, 0]}>
-        <torusGeometry args={[0.1, 0.022, 8, 20, Math.PI]} />
-      </PMesh>
-      <PMesh part="tap" position={[0.98, 0.86, -0.18]}>
-        <cylinderGeometry args={[0.022, 0.022, 0.06, 10]} />
-      </PMesh>
+      <BathFiller />
     </group>
   )
 }
@@ -533,24 +573,29 @@ export function Bathtub() {
 export function Toilet() {
   return (
     <group>
-      {/* pedestal + bowl */}
-      <PMesh part="body" position={[0, 0.19, 0.02]}>
-        <cylinderGeometry args={[0.15, 0.19, 0.38, 24]} />
+      {/* Pedestal and an open, tapered bowl — no closed dome on top. */}
+      <PMesh part="body" position={[0, 0.12, 0.04]} scale={[1, 1, 1.2]}>
+        <cylinderGeometry args={[0.14, 0.18, 0.24, 28]} />
       </PMesh>
-      <PMesh part="body" position={[0, 0.4, 0.06]} scale={[1, 0.72, 1.25]}>
-        <sphereGeometry args={[0.2, 26, 18]} />
+      <PMesh part="body" position={[0, 0.34, 0.06]} scale={[1, 1, 1.25]} side={THREE.DoubleSide}>
+        <cylinderGeometry args={[0.19, 0.14, 0.24, 32, 1, true]} />
       </PMesh>
-      {/* wooden seat + lid ring */}
-      <PMesh part="seat" position={[0, 0.475, 0.08]} rotation={[HALF_PI, 0, 0]} scale={[1, 1.25, 1]}>
-        <torusGeometry args={[0.155, 0.032, 12, 30]} />
+      <PMesh part="body" position={[0, 0.22, 0.06]} scale={[1, 1, 1.25]}>
+        <cylinderGeometry args={[0.14, 0.14, 0.025, 28]} />
       </PMesh>
-      <PMesh part="seat" position={[0, 0.478, 0.08]} scale={[1, 0.72, 1.25]}>
-        <sphereGeometry args={[0.17, 24, 14]} />
+      {/* A flat seat ring with a recessed dark bottom reads as an open bowl. */}
+      <PMesh part="seat" position={[0, 0.475, 0.06]} rotation={[HALF_PI, 0, 0]} scale={[1, 1.25, 1]}>
+        <torusGeometry args={[0.155, 0.025, 10, 32]} />
       </PMesh>
-      {/* cistern + flush */}
-      <PRounded part="tank" args={[0.42, 0.34, 0.17]} radius={0.03} position={[0, 0.62, -0.21]} />
-      <PMesh part="tank" position={[0, 0.8, -0.21]}>
-        <boxGeometry args={[0.12, 0.02, 0.08]} />
+      <PMesh part="seat" tint="#4A4A4A" position={[0, 0.245, 0.06]} rotation={[-HALF_PI, 0, 0]} scale={[1, 1.25, 1]}>
+        <circleGeometry args={[0.125, 28]} />
+      </PMesh>
+      {/* Rectangular cistern with a full-width, flat lid flush to its body. */}
+      <PRounded part="tank" args={[0.42, 0.36, 0.18]} radius={0.025} position={[0, 0.62, -0.22]} />
+      <PRounded part="tank" args={[0.42, 0.024, 0.18]} radius={0.008} position={[0, 0.812, -0.22]} />
+      {/* Optional small flush button, centred on the lid rather than a hat-like cap. */}
+      <PMesh part="tank" tint="#777777" position={[0, 0.827, -0.22]}>
+        <cylinderGeometry args={[0.022, 0.022, 0.006, 20]} />
       </PMesh>
     </group>
   )
@@ -597,8 +642,8 @@ export function SinkVanity() {
       <PMesh part="basin" tint="#666666" position={[0, 0.827, 0.02]} rotation={[-HALF_PI, 0, 0]}>
         <circleGeometry args={[0.022, 20]} />
       </PMesh>
-      {/* Rear-centre mixer; its nozzle ends inside the bowl at z = 0.02. */}
-      <Mixer baseY={0.81} backZ={-0.215} bowlZ={0.02} spoutBottomY={0.835} />
+      {/* Rear-centre mixer; the clean cut ends just above the basin rim. */}
+      <Mixer baseY={0.81} backZ={-0.215} bowlZ={0.02} spoutBottomY={0.91} />
     </group>
   )
 }
@@ -1728,8 +1773,8 @@ export function KitchenSink() {
       <PMesh part="basin" tint="#666666" position={[0, 0.017, 0.02]} rotation={[-HALF_PI, 0, 0]}>
         <circleGeometry args={[0.022, 20]} />
       </PMesh>
-      {/* The flange stands on the rear rim; the gooseneck ends over z = 0.04. */}
-      <Mixer baseY={0.065} backZ={-0.19} bowlZ={0.04} spoutBottomY={0.03} />
+      {/* The flange stands on the rear rim; the compact gooseneck ends above it. */}
+      <Mixer baseY={0.065} backZ={-0.19} bowlZ={0.04} spoutBottomY={0.095} />
     </group>
   )
 }

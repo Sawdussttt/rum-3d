@@ -191,7 +191,7 @@ export const FOOTPRINTS: Record<string, number> = {
   blender: 0.22,
   toaster: 0.22,
   'coffee-machine': 0.28,
-  bathtub: 0.8,
+  bathtub: 1.1,
   toilet: 0.4,
   'sink-vanity': 0.55,
   mirror: 0.3,

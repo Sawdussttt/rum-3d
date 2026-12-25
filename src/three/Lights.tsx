@@ -231,7 +231,7 @@ export function SceneLights() {
         candles.map((candle) => (
           <FlickeringLight
             key={candle.id}
-            position={[candle.x, 0.34, candle.z]}
+            position={[candle.x, candle.y + 0.34 * candle.scale, candle.z]}
             color="#ffb877"
             intensity={0.5 * lighting.intensity}
             distance={1.8}

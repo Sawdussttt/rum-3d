@@ -287,7 +287,7 @@ export const extraCatalog: CatalogItem[] = [
   item(
     'bathtub',
     'Ванна',
-    'Овальная ванна с рифлёными боками',
+    'Овальная ванна с напольным латунным смесителем',
     'floor',
     [
       part('body', 'Корпус', '#A9BDA0', { role: 'stone', roughness: 0.3 }),
@@ -299,11 +299,11 @@ export const extraCatalog: CatalogItem[] = [
   item(
     'toilet',
     'Унитаз',
-    'Унитаз с деревянной крышкой',
+    'Унитаз с плоской крышкой бачка',
     'floor',
     [
       part('body', 'Корпус', '#F2E9DC', { role: 'stone', roughness: 0.3 }),
-      part('seat', 'Крышка', '#C89D66', { role: 'wood', defaultTextureId: 'oak' }),
+      part('seat', 'Сиденье', '#F2E9DC', { role: 'stone', roughness: 0.3 }),
       part('tank', 'Бачок', '#E8E6E1', { role: 'stone', roughness: 0.35 }),
     ],
     F(['bathroom'], ['plumbing'], ['toilet', 'унитаз']),

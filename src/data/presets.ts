@@ -822,13 +822,14 @@ export const roomPresets: RoomPreset[] = [
           id: 'vel-toilet',
           x: 1.0,
           z: -2.15,
-          parts: { body: { color: '#F2E9DC' }, seat: { color: '#C89D66', textureId: 'oak' }, tank: { color: '#E8E6E1' } },
+          parts: { body: { color: '#F2E9DC' }, seat: { color: '#F2E9DC', textureId: null }, tank: { color: '#E8E6E1' } },
         }),
-        // ——— на тумбе ———
+        // ——— на тумбе и верхней полке этажерки ———
         createSceneObject('soap-dispenser', { id: 'vel-soap', x: -0.62, y: 0.81, z: -2.15, scale: 1.2 }),
         createSceneObject('toothbrush-holder', { id: 'vel-brushes', x: 0.22, y: 0.81, z: -2.15, scale: 1.2 }),
-        createSceneObject('cactus', { id: 'vel-cactus', x: 0.05, y: 0.81, z: -2.3, scale: 0.9 }),
-        createSceneObject('candles', { id: 'vel-candles', x: -0.2, y: 0.81, z: -2.32, scale: 0.6 }),
+        // Keep the basin clear: small decor sits on the top shelf of vel-shelf.
+        createSceneObject('cactus', { id: 'vel-cactus', x: 2.2, y: 1.465, z: -1.8, scale: 0.6 }),
+        createSceneObject('candles', { id: 'vel-candles', x: 2.2, y: 1.465, z: -2.0, scale: 0.6 }),
         // ——— декор ———
         createSceneObject('towels-stack', {
           id: 'vel-towels',
