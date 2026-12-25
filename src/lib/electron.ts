@@ -20,10 +20,11 @@ export interface SaveRoomInput {
 
 export type RoomListResponse = IpcResponse<{ rooms: RoomMetadata[]; folder: string }>
 export type RoomMutationResponse = IpcResponse<{ room: RoomMetadata }>
-export type RoomReadResponse = IpcResponse<{ data: unknown; path: string }>
+export type RoomReadResponse = IpcResponse<{ data: unknown; path: string; name?: string }>
 export type RoomThumbnailResponse = IpcResponse<{ dataUrl: string | null }>
 export type RoomFolderResponse = IpcResponse<{ folder: string; canceled?: boolean }>
 export type RoomDeleteResponse = IpcResponse<{ name: string }>
+export type SetRoomsDirectoryInput = { directory?: string; path?: string } | string
 
 export type ImportRoomResponse = IpcResponse<{ canceled: boolean; data?: unknown; path?: string }>
 export type ExportRoomResponse = IpcResponse<{ canceled: boolean; path?: string }>
@@ -42,14 +43,20 @@ export interface HomiApi {
   }
   rooms: {
     list: () => Promise<RoomListResponse>
-    getFolder: () => Promise<RoomFolderResponse>
-    chooseFolder: () => Promise<RoomFolderResponse>
+    getDir: () => Promise<RoomFolderResponse>
+    setDir: (input?: SetRoomsDirectoryInput) => Promise<RoomFolderResponse>
+    saveProject: (input: SaveRoomInput) => Promise<RoomMutationResponse>
     openFolder: () => Promise<RoomFolderResponse>
-    save: (input: SaveRoomInput) => Promise<RoomMutationResponse>
     read: (input: { name: string }) => Promise<RoomReadResponse>
     delete: (input: { name: string }) => Promise<RoomDeleteResponse>
     rename: (input: { name: string; newName: string }) => Promise<RoomMutationResponse>
     readThumbnail: (input: { name: string }) => Promise<RoomThumbnailResponse>
+    /** @deprecated Use getDir; kept for older preload integrations. */
+    getFolder?: () => Promise<RoomFolderResponse>
+    /** @deprecated Use setDir; kept for older preload integrations. */
+    chooseFolder?: (input?: SetRoomsDirectoryInput) => Promise<RoomFolderResponse>
+    /** @deprecated Use saveProject; kept for older preload integrations. */
+    save?: (input: SaveRoomInput) => Promise<RoomMutationResponse>
   }
   files: {
     importRoom: () => Promise<ImportRoomResponse>

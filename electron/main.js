@@ -13,7 +13,9 @@ app.commandLine.appendSwitch('ignore-gpu-blocklist')
 app.commandLine.appendSwitch('enable-gpu-rasterization')
 
 let mainWindow = null
-let selectedRoomsDirectory = ''
+/** The only rooms directory used by every rooms:* IPC channel. */
+let roomsDir = ''
+let roomsDirLoading = null
 let ipcRegistered = false
 
 function dialogParent() {
@@ -48,14 +50,59 @@ function defaultFileName(value, extension) {
   return `${name}${extension}`
 }
 
+function settingsPath() {
+  return path.join(app.getPath('userData'), 'settings.json')
+}
+
+/**
+ * The selected directory is configuration, not renderer state. Keeping it in a
+ * small profile file avoids overwriting it when the ordinary settings are
+ * saved, and makes the choice survive an application restart.
+ */
+function roomsDirectoryConfigPath() {
+  return path.join(app.getPath('userData'), 'rooms-dir.json')
+}
+
+async function readConfiguredRoomsDirectory() {
+  try {
+    const filePath = roomsDirectoryConfigPath()
+    const stat = await regularFileStat(filePath)
+    if (stat.size > MAX_ROOM_JSON_BYTES) throw new Error('Rooms directory config is too large')
+    const config = JSON.parse(await fs.readFile(filePath, 'utf8'))
+    if (!config || typeof config !== 'object' || Array.isArray(config)) return ''
+    if (typeof config.roomsDir !== 'string' || !path.isAbsolute(config.roomsDir)) return ''
+    return path.resolve(config.roomsDir)
+  } catch {
+    // A missing or damaged optional config must not prevent the app starting.
+    return ''
+  }
+}
+
 async function getRoomsDirectory() {
-  const directory = selectedRoomsDirectory || path.join(app.getPath('userData'), 'saved-rooms')
+  if (!roomsDirLoading) {
+    roomsDirLoading = readConfiguredRoomsDirectory().then((configured) => {
+      roomsDir = configured || path.join(app.getPath('userData'), 'saved-rooms')
+    })
+  }
+  await roomsDirLoading
+  const directory = roomsDir || path.join(app.getPath('userData'), 'saved-rooms')
   await fs.mkdir(directory, { recursive: true })
   return directory
 }
 
-function settingsPath() {
-  return path.join(app.getPath('userData'), 'settings.json')
+async function setRoomsDirectory(directory) {
+  if (typeof directory !== 'string' || !directory.trim()) {
+    throw new Error('Rooms directory must be a path')
+  }
+  const resolved = path.resolve(directory)
+  await fs.mkdir(resolved, { recursive: true })
+  const stat = await fs.stat(resolved)
+  if (!stat.isDirectory()) throw new Error('Rooms directory is not a directory')
+  await fs.mkdir(app.getPath('userData'), { recursive: true })
+  // Write first: a failed config write leaves the previous directory active.
+  await writeAtomic(roomsDirectoryConfigPath(), JSON.stringify({ roomsDir: resolved }, null, 2))
+  roomsDir = resolved
+  return resolved
 }
 
 function documentsDirectory() {
@@ -63,7 +110,14 @@ function documentsDirectory() {
 }
 
 function roomPaths(name, directory) {
-  const safeName = roomName(name)
+  if (typeof name !== 'string') throw new Error('Room name must be a string')
+  // Accept names copied from either file extension, but always store one
+  // canonical pair with lowercase .json/.png suffixes.
+  const extension = path.extname(name).toLowerCase()
+  const baseName = extension === '.json' || extension === '.png'
+    ? name.slice(0, -extension.length)
+    : name
+  const safeName = roomName(baseName)
   const jsonPath = path.join(directory, `${safeName}.json`)
   const thumbnailPath = path.join(directory, `${safeName}.png`)
   // The name is sanitized above; keep this assertion close to all filesystem
@@ -97,10 +151,12 @@ async function regularFileStat(filePath) {
 
 async function roomMetadata(jsonPath, directory) {
   const stat = await regularFileStat(jsonPath)
-  const thumbnailPath = await pathIfExists(path.join(directory, `${path.basename(jsonPath, '.json')}.png`))
   const fileName = path.basename(jsonPath)
+  const extension = path.extname(fileName)
+  const baseName = fileName.slice(0, -extension.length)
+  const thumbnailPath = await pathIfExists(path.join(directory, `${baseName}.png`))
   return {
-    name: path.basename(fileName, '.json'),
+    name: baseName,
     title: titleFromFileName(fileName),
     fileName,
     path: jsonPath,
@@ -152,6 +208,35 @@ function decodeImageDataUrl(value, allowedTypes = ['png', 'jpeg', 'webp']) {
     throw new Error('Image is not a valid PNG')
   }
   return { data, mime: `image/${match[1]}` }
+}
+
+/**
+ * Write the project and its cover as one logical save operation. Both payloads
+ * are validated before either destination is touched, and an existing pair is
+ * overwritten under the same sanitized basename.
+ */
+async function saveRoomProject(payload, requireThumbnail = true) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    throw new Error('Invalid room payload')
+  }
+  const directory = await getRoomsDirectory()
+  const { name, jsonPath, thumbnailPath } = roomPaths(payload.name, directory)
+  if (!payload.scene || typeof payload.scene !== 'object' || Array.isArray(payload.scene)) {
+    throw new Error('Room scene must be an object')
+  }
+  const json = JSON.stringify(payload.scene, null, 2)
+  if (Buffer.byteLength(json, 'utf8') > MAX_ROOM_JSON_BYTES) throw new Error('Room JSON is too large')
+  if (requireThumbnail && typeof payload.thumbnail !== 'string') {
+    throw new Error('Room thumbnail is required')
+  }
+  const thumbnail = payload.thumbnail === undefined || payload.thumbnail === null
+    ? null
+    : decodePngDataUrl(payload.thumbnail)
+
+  await writeAtomic(jsonPath, json)
+  if (thumbnail) await writeAtomic(thumbnailPath, thumbnail)
+  else await fs.rm(thumbnailPath, { force: true })
+  return { name, room: await roomMetadata(jsonPath, directory) }
 }
 
 async function registerIpc() {
@@ -213,19 +298,32 @@ async function registerIpc() {
     }
   })
 
-  handle('rooms:getFolder', async () => ({ folder: await getRoomsDirectory() }))
+  handle('rooms:getDir', async () => ({ folder: await getRoomsDirectory() }))
 
-  handle('rooms:chooseFolder', async () => {
-    const result = await dialog.showOpenDialog(dialogParent(), {
-      title: 'Папка сохранённых комнат',
-      defaultPath: await getRoomsDirectory(),
-      properties: ['openDirectory', 'createDirectory'],
-    })
-    if (result.canceled || !result.filePaths[0]) return { canceled: true }
-    selectedRoomsDirectory = result.filePaths[0]
-    const folder = await getRoomsDirectory()
+  const setDirectory = async (payload) => {
+    // The normal UI opens the native picker. An explicit path is also accepted
+    // for integrations and tests, but goes through the very same manager.
+    const requested = typeof payload === 'string' ? payload : payload?.directory ?? payload?.path
+    let directory = requested
+    if (!directory) {
+      const result = await dialog.showOpenDialog(dialogParent(), {
+        title: 'Папка сохранённых комнат',
+        defaultPath: await getRoomsDirectory(),
+        properties: ['openDirectory', 'createDirectory'],
+      })
+      if (result.canceled || !result.filePaths[0]) {
+        return { canceled: true, folder: await getRoomsDirectory() }
+      }
+      directory = result.filePaths[0]
+    }
+    const folder = await setRoomsDirectory(directory)
     return { canceled: false, folder }
-  })
+  }
+
+  handle('rooms:setDir', setDirectory)
+  // Backwards-compatible aliases; they do not have separate storage logic.
+  handle('rooms:getFolder', async () => ({ folder: await getRoomsDirectory() }))
+  handle('rooms:chooseFolder', setDirectory)
 
   handle('rooms:openFolder', async () => {
     const folder = await getRoomsDirectory()
@@ -234,38 +332,24 @@ async function registerIpc() {
     return { folder }
   })
 
-  handle('rooms:save', async (payload) => {
-    if (!payload || typeof payload !== 'object') throw new Error('Invalid room payload')
-    const directory = await getRoomsDirectory()
-    const { name, jsonPath, thumbnailPath } = roomPaths(payload.name, directory)
-    if (!payload.scene || typeof payload.scene !== 'object' || Array.isArray(payload.scene)) {
-      throw new Error('Room scene must be an object')
-    }
-    const json = JSON.stringify(payload.scene, null, 2)
-    if (Buffer.byteLength(json, 'utf8') > MAX_ROOM_JSON_BYTES) throw new Error('Room JSON is too large')
-    const thumbnail = payload.thumbnail === undefined || payload.thumbnail === null
-      ? null
-      : decodePngDataUrl(payload.thumbnail)
-    await writeAtomic(jsonPath, json)
-    if (thumbnail) await writeAtomic(thumbnailPath, thumbnail)
-    else await fs.rm(thumbnailPath, { force: true })
-    return { room: await roomMetadata(jsonPath, directory) }
-  })
+  handle('rooms:saveProject', (payload) => saveRoomProject(payload, true))
+  // Kept for older renderer integrations; both channels use saveRoomProject.
+  handle('rooms:save', (payload) => saveRoomProject(payload, false))
 
   handle('rooms:read', async (payload) => {
     const directory = await getRoomsDirectory()
     const name = typeof payload === 'string' ? payload : payload?.name
-    const { jsonPath } = roomPaths(name, directory)
-    return { data: await readJson(jsonPath), path: jsonPath }
+    const { name: safeName, jsonPath } = roomPaths(name, directory)
+    return { data: await readJson(jsonPath), path: jsonPath, name: safeName }
   })
 
   handle('rooms:delete', async (payload) => {
     const directory = await getRoomsDirectory()
     const name = typeof payload === 'string' ? payload : payload?.name
-    const { jsonPath, thumbnailPath } = roomPaths(name, directory)
+    const { name: safeName, jsonPath, thumbnailPath } = roomPaths(name, directory)
     await fs.rm(jsonPath, { force: true })
     await fs.rm(thumbnailPath, { force: true })
-    return { name: roomName(name) }
+    return { name: safeName }
   })
 
   handle('rooms:rename', async (payload) => {

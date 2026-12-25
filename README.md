@@ -21,7 +21,8 @@ npm test
 ### Сохранённые комнаты
 
 - Окно **«Сохранённые комнаты»**: сетка превью, счётчик, пагинация, карточка «Новая комната» и кнопка «Закрыть»; без поиска и фильтров.
-- Локальная папка `userData/saved-rooms/`: **`имя.json` + `имя.png`**.
+- Общая локальная папка по умолчанию `userData/saved-rooms/`: **`имя.json` + `имя.png`**. Выбранная через «Выбрать папку» папка сохраняется в `userData/rooms-dir.json` и применяется ко всей программе после перезапуска.
+- Кнопка сохранения в верхней панели и «Сохранить текущую» в модалке используют один `roomsDir`: создают или перезаписывают одну пару `<имя>.json` + `<имя>.png` и сразу обновляют список комнат.
 - Название под превью берётся из файла: `моя_спальня.json` → «моя спальня».
 - Открытие, сохранение, переименование и удаление выполняются через IPC. Миниатюра читается как dataURL через `rooms:readThumbnail`; `webSecurity` не отключается.
 - Настройки также хранятся в локальном профиле Electron, а не в браузерном хранилище.
@@ -67,8 +68,8 @@ npm test
 IPC-каналы:
 
 ```text
-rooms:list, rooms:save, rooms:read, rooms:delete, rooms:rename,
-rooms:readThumbnail, rooms:getFolder, rooms:chooseFolder,
+rooms:list, rooms:getDir, rooms:setDir, rooms:saveProject,
+rooms:read, rooms:delete, rooms:rename, rooms:readThumbnail,
 settings:load, settings:save,
 files:importRoom, files:exportRoom, files:exportPng, files:chooseImage
 ```

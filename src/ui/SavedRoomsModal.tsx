@@ -12,7 +12,13 @@ import {
   X,
 } from 'lucide-react'
 import { getHomiApi, responseError, type RoomMetadata } from '../lib/electron'
-import { defaultRoomName, openRoomFromLibrary, saveRoomToLibrary } from '../lib/roomLibrary'
+import {
+  defaultRoomName,
+  notifyRoomLibraryChanged,
+  openRoomFromLibrary,
+  saveRoomToLibrary,
+  subscribeToRoomLibraryChanges,
+} from '../lib/roomLibrary'
 import { useRoomStore } from '../store/useRoomStore'
 import { useSettingsStore } from '../store/useSettingsStore'
 import { useUIStore } from '../store/useUIStore'
@@ -26,9 +32,11 @@ export function SavedRoomsModal() {
   const setOpen = useUIStore((state) => state.setSavedRoomsOpen)
   const notify = useUIStore((state) => state.notify)
   const language = useSettingsStore((state) => state.language)
+  const currentRoomName = useRoomStore((state) => state.currentRoomName)
   const api = getHomiApi()
   const warnedRef = useRef(false)
   const [rooms, setRooms] = useState<RoomMetadata[]>([])
+  const [folder, setFolder] = useState('')
   const [thumbnails, setThumbnails] = useState<Record<string, string>>({})
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -43,6 +51,8 @@ export function SavedRoomsModal() {
     ? {
         title: 'Saved rooms',
         subtitle: 'Rooms and previews stored in your local Homi folder',
+        folderLabel: 'Shared folder',
+        folderChanged: 'Saved rooms folder changed',
         count: 'rooms',
         newRoom: 'New room',
         saveCurrent: 'Save current room',
@@ -67,6 +77,8 @@ export function SavedRoomsModal() {
     : {
         title: 'Сохранённые комнаты',
         subtitle: 'Комнаты и превью хранятся в локальной папке Homi',
+        folderLabel: 'Общая папка',
+        folderChanged: 'Папка сохранённых комнат изменена',
         count: 'комнат',
         newRoom: 'Новая комната',
         saveCurrent: 'Сохранить текущую',
@@ -102,6 +114,7 @@ export function SavedRoomsModal() {
       const result = await api.rooms.list()
       if (!result.ok) throw new Error(responseError(result, 'Не удалось прочитать сохранения'))
       setRooms(result.rooms)
+      setFolder(result.folder)
       const entries = await Promise.all(
         result.rooms.map(async (room): Promise<[string, string | null]> => {
           if (!room.thumbnailPath) return [room.name, null]
@@ -124,6 +137,18 @@ export function SavedRoomsModal() {
   useEffect(() => {
     if (open) void load()
   }, [open, load])
+
+  useEffect(() => {
+    if (!open) return
+    setName(currentRoomName ?? defaultRoomName())
+  }, [open, currentRoomName])
+
+  useEffect(
+    () => subscribeToRoomLibraryChanges(() => {
+      if (useUIStore.getState().savedRoomsOpen) return load()
+    }),
+    [load],
+  )
 
   useEffect(() => {
     if (open && !api && !warnedRef.current) {
@@ -153,6 +178,7 @@ export function SavedRoomsModal() {
     }
     useRoomStore.getState().clearRoom()
     useRoomStore.setState({ presetId: 'custom' })
+    setName(defaultRoomName())
     resetCamera()
     close()
   }
@@ -165,9 +191,11 @@ export function SavedRoomsModal() {
     setSaving(true)
     try {
       const room = await saveRoomToLibrary(name)
-      setName(defaultRoomName())
-      await load()
-      notify(`${text.saved}: ${room.title}`, 'success')
+      // Keep the saved basename in the field: the next click updates this
+      // same pair rather than generating a new timestamped room.
+      setName(room.name)
+      setPage(0)
+      notify(text.saved, 'success')
     } catch (cause) {
       notify(cause instanceof Error ? cause.message : String(cause), 'warn')
     } finally {
@@ -206,7 +234,11 @@ export function SavedRoomsModal() {
         delete next[room.name]
         return next
       })
-      await load()
+      if (useRoomStore.getState().currentRoomName === room.name) {
+        useRoomStore.getState().setCurrentRoomName(null)
+        setName(defaultRoomName())
+      }
+      await notifyRoomLibraryChanged()
       notify(text.deleted, 'success')
     } catch (cause) {
       notify(cause instanceof Error ? cause.message : String(cause), 'warn')
@@ -221,8 +253,11 @@ export function SavedRoomsModal() {
     try {
       const result = await api.rooms.rename({ name: room.name, newName: renameValue })
       if (!result.ok) throw new Error(responseError(result, 'Не удалось переименовать комнату'))
+      if (useRoomStore.getState().currentRoomName === room.name) {
+        useRoomStore.getState().setCurrentRoomName(result.room.name)
+      }
       setRenaming(null)
-      await load()
+      await notifyRoomLibraryChanged()
       notify(text.renamed, 'success')
     } catch (cause) {
       notify(cause instanceof Error ? cause.message : String(cause), 'warn')
@@ -234,9 +269,13 @@ export function SavedRoomsModal() {
   const chooseFolder = async () => {
     if (!api) return
     try {
-      const result = await api.rooms.chooseFolder()
+      const result = await api.rooms.setDir()
       if (!result.ok) throw new Error(responseError(result, 'Не удалось выбрать папку'))
-      if (!result.canceled) await load()
+      if (!result.canceled) {
+        if (result.folder) setFolder(result.folder)
+        await notifyRoomLibraryChanged()
+        notify(text.folderChanged, 'success')
+      }
     } catch (cause) {
       notify(cause instanceof Error ? cause.message : String(cause), 'warn')
     }
@@ -260,6 +299,14 @@ export function SavedRoomsModal() {
           <div>
             <h2 className="font-display text-xl text-cream-50">{text.title}</h2>
             <p className="mt-1 text-[11px] text-muted">{text.subtitle}</p>
+            {folder && (
+              <p
+                className="mt-1 max-w-[42rem] truncate text-[10px] text-ember-300/75"
+                title={folder}
+              >
+                {text.folderLabel}: {folder}
+              </p>
+            )}
             <p className="mt-2 text-[10px] uppercase tracking-[0.14em] text-ember-300/80">
               {rooms.length} {text.count}
             </p>

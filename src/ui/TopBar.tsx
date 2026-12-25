@@ -27,26 +27,39 @@ import { persistSettings } from '../store/useSettingsStore'
 import { presetName, useT } from '../i18n'
 import { resetCamera } from '../three/CameraRig'
 import { getHomiApi, responseError } from '../lib/electron'
+import { defaultRoomName, saveRoomToLibrary } from '../lib/roomLibrary'
+import { captureSceneThumbnail } from '../lib/sceneCapture'
 import { HomiWordmark } from './HomiLogo'
 import { SettingsModal } from './SettingsModal'
+
+function downloadUrl(url: string, filename: string, revokeObjectUrl = false) {
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  link.rel = 'noopener'
+  link.style.display = 'none'
+  document.body.appendChild(link)
+  link.click()
+  // Revoking the object URL synchronously aborts the download in
+  // Chromium/Electron, so keep it alive for a moment.
+  window.setTimeout(() => {
+    link.remove()
+    if (revokeObjectUrl) URL.revokeObjectURL(url)
+  }, 1500)
+}
 
 function downloadFile(content: string, filename: string, type: string) {
   try {
     const blob = new Blob([content], { type })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = filename
-    link.rel = 'noopener'
-    link.style.display = 'none'
-    document.body.appendChild(link)
-    link.click()
-    // Revoking the object URL synchronously aborts the download in
-    // Chromium/Electron, so keep it alive for a moment.
-    window.setTimeout(() => {
-      link.remove()
-      URL.revokeObjectURL(url)
-    }, 1500)
+    downloadUrl(URL.createObjectURL(blob), filename, true)
+  } catch (error) {
+    useUIStore.getState().notify(`Не удалось сохранить файл: ${String(error)}`, 'warn')
+  }
+}
+
+function downloadDataUrl(dataUrl: string, filename: string) {
+  try {
+    downloadUrl(dataUrl, filename)
   } catch (error) {
     useUIStore.getState().notify(`Не удалось сохранить файл: ${String(error)}`, 'warn')
   }
@@ -164,26 +177,32 @@ export function TopBar() {
   const muted = useSettingsStore((state) => state.muted)
   const setMuted = useSettingsStore((state) => state.setMuted)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [savingProject, setSavingProject] = useState(false)
 
   const saveProject = async () => {
-    const payload = serializeRoom(useRoomStore.getState())
-    const content = JSON.stringify(payload, null, 2)
+    if (savingProject) return
     const api = getHomiApi()
     if (!api) {
-      // The browser command is deliberately only a UI debugging fallback.
-      downloadFile(content, 'homi-room.json', 'application/json')
-      notify(language === 'en' ? 'Project saved as JSON' : 'Проект сохранён в JSON', 'success')
+      // Browser mode is only a UI debugging fallback. Keep ordinary downloads
+      // there, while Electron always uses the shared rooms:saveProject path.
+      const state = useRoomStore.getState()
+      const fileName = state.currentRoomName || defaultRoomName()
+      const content = JSON.stringify(serializeRoom(state), null, 2)
+      downloadFile(content, `${fileName}.json`, 'application/json')
+      const thumbnail = captureSceneThumbnail()
+      if (thumbnail) downloadDataUrl(thumbnail, `${fileName}.png`)
+      state.setCurrentRoomName(fileName)
+      notify(language === 'en' ? 'Room saved' : 'Комната сохранена', 'success')
       return
     }
+    setSavingProject(true)
     try {
-      const result = await api.files.exportRoom({ content, defaultName: 'homi-room' })
-      if (!result.ok) {
-        notify(`Не удалось сохранить проект: ${responseError(result, 'unknown error')}`, 'warn')
-      } else if (!result.canceled) {
-        notify(`Проект сохранён: ${result.path ?? 'homi-room.json'}`, 'success')
-      }
+      await saveRoomToLibrary()
+      notify(language === 'en' ? 'Room saved' : 'Комната сохранена', 'success')
     } catch (error) {
       notify(`Не удалось сохранить проект: ${String(error)}`, 'warn')
+    } finally {
+      setSavingProject(false)
     }
   }
 
@@ -323,7 +342,12 @@ export function TopBar() {
           <FolderOpen size={14} />
           <span className="hidden xl:inline">{t('topbar.open')}</span>
         </button>
-        <button type="button" className="ghost-btn hidden md:inline-flex" onClick={() => void saveProject()}>
+        <button
+          type="button"
+          className="ghost-btn hidden md:inline-flex"
+          onClick={() => void saveProject()}
+          disabled={savingProject}
+        >
           <Save size={14} />
           <span className="hidden xl:inline">{t('topbar.save')}</span>
         </button>

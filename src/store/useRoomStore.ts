@@ -53,6 +53,8 @@ export interface RoomStore {
   dragSource: 'body' | 'gizmo' | null
   presetId: string
   lighting: LightingState
+  /** Basename of the saved project currently being edited, if any. */
+  currentRoomName: string | null
 
   past: HistoryEntry[]
   future: HistoryEntry[]
@@ -102,6 +104,7 @@ export interface RoomStore {
   // room / history
   loadPreset: (presetId: string) => void
   clearRoom: () => void
+  setCurrentRoomName: (name: string | null) => void
   undo: () => void
   redo: () => void
   canUndo: () => boolean
@@ -172,6 +175,7 @@ export const useRoomStore = create<RoomStore>()((set, get) => {
     dragSource: null,
     presetId: initialPreset.id,
     lighting: lightingStateFromPreset(initialPreset.lighting),
+    currentRoomName: null,
     past: [],
     future: [],
     _lastTag: null,
@@ -542,13 +546,16 @@ export const useRoomStore = create<RoomStore>()((set, get) => {
         selectedId: null,
         selectedPart: null,
         lighting: lightingStateFromPreset(preset.lighting),
+        currentRoomName: null,
       })
     },
 
     clearRoom: () => {
       record('clear', 0)
-      set({ objects: [], selectedId: null, selectedPart: null })
+      set({ objects: [], selectedId: null, selectedPart: null, currentRoomName: null })
     },
+
+    setCurrentRoomName: (name) => set({ currentRoomName: name?.trim() || null }),
 
     undo: () => {
       const { past, future } = get()
@@ -605,6 +612,7 @@ export const useRoomStore = create<RoomStore>()((set, get) => {
         selectedPart: null,
         dragId: null,
         dragSource: null,
+        currentRoomName: null,
       }))
       return true
     },
