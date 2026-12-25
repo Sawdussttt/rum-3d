@@ -338,7 +338,10 @@ try {
       hasLogo: !!svg,
       logoSize: rect ? { w: Math.round(rect.width), h: Math.round(rect.height) } : null,
       // the header must not carry the cocoa plaque behind the letters
-      plaqueRects: el ? el.querySelectorAll('svg[aria-label="Homi"] rect').length : 0,
+      // (the wordmark's sheen uses borderless <rect>s, the plaque has rx=24/18)
+      plaqueRects: el
+        ? [...el.querySelectorAll('svg[aria-label="Homi"] rect')].filter((r) => r.hasAttribute('rx')).length
+        : 0,
     }
   })
 } catch (error) {
@@ -877,25 +880,36 @@ try {
     const st = window.__rum.store.getState()
     const night = st.objects.find((o) => o.type === 'nightstand')
     const caul = st.objects.find((o) => o.type === 'cauldron')
-    // drop the cauldron right inside the nightstand
-    st.setObjectPosition(caul.id, night.x, 0, night.z)
+    // shrink the cauldron and drop it right inside the nightstand
+    st.setObjectScale(caul.id, 0.5)
+    st.setObjectPosition(night.id, 0.6, 0, 0.6)
+    st.setObjectPosition(caul.id, 0.6, 0, 0.6)
     const THREE = window.__rum.THREE
-    const v = new THREE.Vector3(night.x, 0.45, night.z).project(window.__rum.camera)
+    const v = new THREE.Vector3(0.6, 0.3, 0.6).project(window.__rum.camera)
     const r = document.querySelector('canvas').getBoundingClientRect()
     return {
       night: night.id,
       cauldron: caul.id,
+      nx: v.x,
+      ny: v.y,
       x: r.left + (v.x * 0.5 + 0.5) * r.width,
       y: r.top + (-v.y * 0.5 + 0.5) * r.height,
     }
   })
-  await page.waitForTimeout(500)
+  await page.waitForTimeout(600)
+  const candidates = await page.evaluate(
+    ({ nx, ny }) => window.__rum.pickAt(nx, ny),
+    { nx: placed.nx, ny: placed.ny },
+  )
   await page.mouse.click(placed.x, placed.y)
   await page.waitForTimeout(400)
   const first = await page.evaluate(() => window.__rum.store.getState().selectedId)
   await page.mouse.click(placed.x, placed.y)
   await page.waitForTimeout(400)
   const second = await page.evaluate(() => window.__rum.store.getState().selectedId)
+  await page.mouse.click(placed.x, placed.y)
+  await page.waitForTimeout(400)
+  const third = await page.evaluate(() => window.__rum.store.getState().selectedId)
   const highlight = await page.evaluate(() => {
     const found = []
     window.__rum.scene.traverse((o) => {
@@ -909,7 +923,15 @@ try {
     })
     return found
   })
-  pick = { ...placed, first, second, cycled: first !== second, highlight }
+  pick = {
+    ...placed,
+    candidates,
+    first,
+    second,
+    third,
+    cycled: first !== second && second !== third,
+    highlight,
+  }
   await page.evaluate(() => window.__rum.store.getState().loadPreset('vintage'))
   await page.waitForTimeout(600)
 } catch (error) {

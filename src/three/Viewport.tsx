@@ -18,6 +18,7 @@ import { Room } from './Room'
 import { SceneObjects, SelectedTransformControls } from './SceneObjectView'
 import { PickBadge } from './PickBadge'
 import { checkRoomBounds, objectBounds, validateAndFitPreset } from '../lib/roomBounds'
+import { pickObjects } from './picking'
 import type { SceneObject } from '../types'
 
 function SceneBackground() {
@@ -163,6 +164,12 @@ function DebugBridge() {
         return checkRoomBounds(objects)
       },
       objectBounds,
+      /** Objects under a normalised device coordinate — used by the CI probe. */
+      pickAt: (nx: number, ny: number) => {
+        const raycaster = new THREE.Raycaster()
+        raycaster.setFromCamera(new THREE.Vector2(nx, ny), camera)
+        return pickObjects(scene, raycaster.ray).map((candidate) => candidate.id)
+      },
     }
     return () => {
       delete (window as unknown as { __rum?: unknown }).__rum
