@@ -12,6 +12,14 @@ export default defineConfig({
     allowedHosts: true,
     cors: true,
   },
+  preview: {
+    host: '0.0.0.0',
+    port: 4173,
+    strictPort: true,
+    // The app is served through the sandbox proxy host, not localhost.
+    allowedHosts: true,
+    cors: true,
+  },
   build: {
     target: 'es2020',
     chunkSizeWarningLimit: 2200,
