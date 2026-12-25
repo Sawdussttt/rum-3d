@@ -301,7 +301,8 @@ export function Fridge() {
   const doorThickness = 0.02
   const doorZ = bodyFront + doorGap + doorThickness / 2
   const doorFront = doorZ + doorThickness / 2
-  const handleZ = doorFront + 0.003
+  // Embed the mounting plate by 1 mm to avoid a coplanar handle/door surface.
+  const handleZ = doorFront + 0.002
   const bottomDoorBottom = 0.104
   const bottomDoorHeight = 0.58
   const middleGap = 0.004
@@ -888,11 +889,11 @@ export function CoatRack() {
       {Array.from({ length: 6 }, (_, index) => (
         <PMesh key={index} part="wood" geometry={hookGeometry} rotation={[0, (index * Math.PI) / 3, 0]} />
       ))}
-      {/* The hat hangs on the negative-X hook, well away from the pole. */}
-      <PMesh part="hat" position={[-0.19, 1.58, 0]}>
+      {/* The hat rests on the free edge of the base, beside (not through) the pole. */}
+      <PMesh part="hat" position={[0.17, 0.056, 0]}>
         <cylinderGeometry args={[0.065, 0.065, 0.012, 20]} />
       </PMesh>
-      <PMesh part="hat" position={[-0.19, 1.615, 0]}>
+      <PMesh part="hat" position={[0.17, 0.091, 0]}>
         <cylinderGeometry args={[0.04, 0.045, 0.06, 20]} />
       </PMesh>
     </group>
