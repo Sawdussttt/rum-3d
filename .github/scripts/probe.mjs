@@ -913,16 +913,28 @@ try {
     pickLog.push({
       label,
       at: Date.now(),
-      ...(await page.evaluate(() => {
-        const st = window.__rum.store.getState()
-        let gizmo = null
-        window.__rum.scene.traverse((o) => {
-          if (o.isTransformControls) {
-            gizmo = { axis: o.axis, dragging: o.dragging, visible: o.visible, object: o.object?.name ?? null }
+      ...(await page.evaluate(
+        ({ nx, ny }) => {
+          const st = window.__rum.store.getState()
+          let gizmo = null
+          window.__rum.scene.traverse((o) => {
+            if (o.isTransformControls) {
+              gizmo = { axis: o.axis, dragging: o.dragging, visible: o.visible, object: o.object?.name ?? null }
+            }
+          })
+          return {
+            selectedId: st.selectedId,
+            dragId: st.dragId,
+            dragSource: st.dragSource,
+            gizmo,
+            candidates: window.__rum.pickAt(nx, ny),
+            objects: st.objects
+              .filter((o) => o.type === 'nightstand' || o.type === 'cauldron')
+              .map((o) => ({ id: o.id, x: +o.x.toFixed(3), y: +o.y.toFixed(3), z: +o.z.toFixed(3) })),
           }
-        })
-        return { selectedId: st.selectedId, dragId: st.dragId, dragSource: st.dragSource, gizmo }
-      })),
+        },
+        { nx: placed.nx, ny: placed.ny },
+      )),
     })
   }
   await markPick('before')
