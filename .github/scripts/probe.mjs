@@ -907,15 +907,36 @@ try {
     ({ nx, ny }) => window.__rum.pickAt(nx, ny),
     { nx: placed.nx, ny: placed.ny },
   )
+  const pickLog = []
+  const markPick = async (label) => {
+    pickLog.push({
+      label,
+      at: Date.now(),
+      ...(await page.evaluate(() => {
+        const st = window.__rum.store.getState()
+        let gizmo = null
+        window.__rum.scene.traverse((o) => {
+          if (o.isTransformControls) {
+            gizmo = { axis: o.axis, dragging: o.dragging, visible: o.visible, object: o.object?.name ?? null }
+          }
+        })
+        return { selectedId: st.selectedId, dragId: st.dragId, dragSource: st.dragSource, gizmo }
+      })),
+    })
+  }
+  await markPick('before')
   await page.mouse.click(placed.x, placed.y)
   await page.waitForTimeout(400)
   const first = await page.evaluate(() => window.__rum.store.getState().selectedId)
+  await markPick('first')
   await page.mouse.click(placed.x, placed.y)
   await page.waitForTimeout(400)
   const second = await page.evaluate(() => window.__rum.store.getState().selectedId)
+  await markPick('second')
   await page.mouse.click(placed.x, placed.y)
   await page.waitForTimeout(400)
   const third = await page.evaluate(() => window.__rum.store.getState().selectedId)
+  await markPick('third')
   const highlight = await page.evaluate(() => {
     const found = []
     window.__rum.scene.traverse((o) => {
@@ -936,6 +957,7 @@ try {
     second,
     third,
     cycled: first !== second && second !== third,
+    pickLog,
     highlight,
   }
   await page.evaluate(() => window.__rum.store.getState().loadPreset('vintage'))

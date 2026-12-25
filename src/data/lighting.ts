@@ -75,7 +75,8 @@ export const lightingPresets: LightingPreset[] = [
     shadows: 0.5,
     exposure: 1.0,
     windowLight: true,
-    fireplaceLight: false,
+    // The alchemist room is lit by its fireplace as well as the cauldron.
+    fireplaceLight: true,
     lampLight: true,
     cauldronLight: true,
     sun: 0.9,
