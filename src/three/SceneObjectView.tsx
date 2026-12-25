@@ -23,7 +23,7 @@ function SelectionRing() {
     ref.current.scale.setScalar(pulse)
   })
   return (
-    <mesh ref={ref} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, 0]}>
+    <mesh ref={ref} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, 0]} raycast={() => null}>
       <ringGeometry args={[0.4, 0.44, 56]} />
       <meshBasicMaterial color="#f0bd88" transparent opacity={0.85} side={THREE.DoubleSide} toneMapped={false} />
     </mesh>

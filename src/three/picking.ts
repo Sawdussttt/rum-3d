@@ -101,7 +101,9 @@ export function choosePickId(
   const repeat =
     lastPick !== null &&
     lastPick.ids.length === ids.length &&
-    lastPick.ids.every((id, index) => id === ids[index]) &&
+    // Selection rings/outlines can change hit order without changing the
+    // actual candidates. Compare the set, not the incidental ray order.
+    lastPick.ids.every((id) => ids.includes(id)) &&
     Math.abs(lastPick.x - x) <= SAME_SPOT_PX &&
     Math.abs(lastPick.y - y) <= SAME_SPOT_PX &&
     now - lastPick.time < SAME_SPOT_MS
