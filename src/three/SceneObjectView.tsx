@@ -1,13 +1,14 @@
 import { TransformControls, useCursor } from '@react-three/drei'
 import type { ThreeEvent } from '@react-three/fiber'
-import { memo, useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useRoomStore } from '../store/useRoomStore'
 import { useUIStore } from '../store/useUIStore'
 import { modelRegistry } from './models'
 import { SceneObjectProvider } from './parts'
-import { DEFAULT_WALL_FIT, WALL_FIT, wallDepthOffset } from '../lib/roomBounds'
+import { DEFAULT_WALL_FIT, WALL_FIT, minObjectY, wallDepthOffset } from '../lib/roomBounds'
+import { choosePickId, pickObjects } from './picking'
 
 const DEG = Math.PI / 180
 
@@ -35,8 +36,10 @@ export const SceneObjectView = memo(function SceneObjectView({ id }: { id: strin
   const beginDrag = useRoomStore((state) => state.beginDrag)
   const selectObject = useRoomStore((state) => state.selectObject)
   const [hovered, setHovered] = useState(false)
+  const { scene } = useThree()
   useCursor(hovered)
   const groupRef = useRef<THREE.Group>(null)
+  const modelRef = useRef<THREE.Group>(null)
 
   useEffect(() => {
     if (groupRef.current) objectRefs.set(id, groupRef.current)
@@ -95,29 +98,101 @@ export const SceneObjectView = memo(function SceneObjectView({ id }: { id: strin
   const handlePointerDown = (event: ThreeEvent<PointerEvent>) => {
     if (event.button !== 0) return
     event.stopPropagation()
-    selectObject(object.id)
-    beginDrag(object.id, 'body')
+    // Raycast every object under the pointer, not just the closest one: an
+    // item nested inside another is invisible but still pickable.
+    const candidates = pickObjects(scene, event.ray)
+    const state = useRoomStore.getState()
+    const nextId = choosePickId(
+      candidates,
+      state.selectedId,
+      event.nativeEvent.clientX,
+      event.nativeEvent.clientY,
+      event.nativeEvent.altKey,
+    )
+    if (!nextId) return
+    selectObject(nextId)
+    beginDrag(nextId, 'body')
   }
 
   return (
-    <group
-      ref={groupRef}
-      name={object.id}
-      position={position}
-      rotation={[0, rotationY, 0]}
-      scale={object.scale}
-      onPointerDown={handlePointerDown}
-      onPointerOver={(event) => {
-        event.stopPropagation()
-        setHovered(true)
-      }}
-      onPointerOut={() => setHovered(false)}
-    >
-      {selected && !isWall && <SelectionRing />}
-      <SceneObjectProvider value={object}>{Model ? <Model /> : null}</SceneObjectProvider>
-    </group>
+    <>
+      <group
+        ref={groupRef}
+        name={object.id}
+        position={position}
+        rotation={[0, rotationY, 0]}
+        scale={object.scale}
+        onPointerDown={handlePointerDown}
+        onPointerOver={(event) => {
+          event.stopPropagation()
+          setHovered(true)
+        }}
+        onPointerOut={() => setHovered(false)}
+      >
+        <group ref={modelRef}>
+          <SceneObjectProvider value={object}>{Model ? <Model /> : null}</SceneObjectProvider>
+        </group>
+        {selected && !isWall && <SelectionRing />}
+      </group>
+      {/* World-space outline: a child of the rotated/scaled root would need
+          coordinate conversion, so it lives beside the object instead. */}
+      {selected && <SelectionOutline target={modelRef} />}
+    </>
   )
 })
+
+const _outlineBox = new THREE.Box3()
+const _outlineSize = new THREE.Vector3()
+const _outlineCenter = new THREE.Vector3()
+
+/**
+ * Selection outline drawn with `depthTest: false`, so the selected object is
+ * readable even when it sits inside another one (x-ray highlight). It measures
+ * the model subgroup — never the whole root, which would include this outline.
+ */
+function SelectionOutline({ target }: { target: React.RefObject<THREE.Group | null> }) {
+  const lineRef = useRef<THREE.LineSegments>(null)
+  const geometry = useMemo(() => new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), [])
+  const lastUpdate = useRef(-1)
+  useEffect(() => () => geometry.dispose(), [geometry])
+
+  useFrame((state) => {
+    const group = target.current
+    const line = lineRef.current
+    if (!group || !line) return
+    // The box is static for almost every object — refresh at ~12 Hz.
+    if (state.clock.elapsedTime - lastUpdate.current < 0.08) return
+    lastUpdate.current = state.clock.elapsedTime
+    _outlineBox.setFromObject(group)
+    if (_outlineBox.isEmpty()) {
+      line.visible = false
+      return
+    }
+    _outlineBox.getSize(_outlineSize)
+    _outlineBox.getCenter(_outlineCenter)
+    line.visible = true
+    line.position.copy(_outlineCenter)
+    const pulse = 1 + Math.sin(state.clock.elapsedTime * 3.2) * 0.012
+    line.scale.set(
+      Math.max(_outlineSize.x, 0.01) * pulse,
+      Math.max(_outlineSize.y, 0.01) * pulse,
+      Math.max(_outlineSize.z, 0.01) * pulse,
+    )
+  })
+
+  return (
+    <lineSegments
+      ref={lineRef}
+      geometry={geometry}
+      renderOrder={999}
+      frustumCulled={false}
+      raycast={() => null}
+      visible={false}
+    >
+      <lineBasicMaterial color="#ffd9a8" transparent opacity={0.95} depthTest={false} toneMapped={false} />
+    </lineSegments>
+  )
+}
 
 /** Renders all placed objects. */
 export function SceneObjects() {
@@ -194,13 +269,14 @@ export function SelectedTransformControls() {
           const depth = wallDepthOffset(sceneObj.type, sceneObj.scale)
           const half = (WALL_FIT[sceneObj.type] ?? DEFAULT_WALL_FIT).half * sceneObj.scale
           const limit = 2.5 - half
+          const minY = minObjectY(sceneObj)
           if (sceneObj.wall === 'left') {
             obj.position.x = depth
-            obj.position.y = clamp(obj.position.y, 0.3, 2.7)
+            obj.position.y = clamp(obj.position.y, minY, 2.7)
             obj.position.z = clamp(obj.position.z, -limit, limit)
           } else {
             obj.position.x = clamp(obj.position.x, -limit, limit)
-            obj.position.y = clamp(obj.position.y, 0.3, 2.7)
+            obj.position.y = clamp(obj.position.y, minY, 2.7)
             obj.position.z = depth
           }
         } else {

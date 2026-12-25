@@ -240,7 +240,7 @@ export function Fireplace() {
             <meshStandardMaterial
               color={flame.c}
               emissive={flame.c}
-              emissiveIntensity={2.6}
+              emissiveIntensity={2.2}
               transparent
               opacity={0.92}
               toneMapped={false}

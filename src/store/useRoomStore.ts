@@ -4,7 +4,15 @@ import { lightingStateFromPreset } from '../data/lighting'
 import { paletteById } from '../data/palettes'
 import { presetById, roomPresets } from '../data/presets'
 import { findFreeSpot, FOOTPRINTS, nextId, textureDefaultsFor, createSceneObject, createPartStyle } from '../lib/factory'
-import { innerBounds, validateAndFitPreset, wallDepthOffset, WALL_FIT, DEFAULT_WALL_FIT, floorHalfExtents } from '../lib/roomBounds'
+import {
+  innerBounds,
+  validateAndFitPreset,
+  wallDepthOffset,
+  WALL_FIT,
+  DEFAULT_WALL_FIT,
+  floorHalfExtents,
+  minObjectY,
+} from '../lib/roomBounds'
 import type {
   LightingState,
   RoomSnapshot,
@@ -456,10 +464,13 @@ export const useRoomStore = create<RoomStore>()((set, get) => {
           const depth = wallDepthOffset(o.type, o.scale)
           const fit = WALL_FIT[o.type] ?? DEFAULT_WALL_FIT
           const limit = 2.5 - fit.half * o.scale
+          // `minObjectY` keeps the model's lowest vertex on the floor — a
+          // door can never be dragged or typed below it.
+          const minY = minObjectY(o)
           if (o.wall === 'left') {
-            return { ...o, x: depth, y: clamp(y, 0.3, 2.7), z: clamp(z, -limit, limit) }
+            return { ...o, x: depth, y: clamp(y, minY, 2.7), z: clamp(z, -limit, limit) }
           }
-          return { ...o, x: clamp(x, -limit, limit), y: clamp(y, 0.3, 2.7), z: depth }
+          return { ...o, x: clamp(x, -limit, limit), y: clamp(y, minY, 2.7), z: depth }
         }
         return { ...o, x: clamp(x, -2.3, 2.3), y: clamp(y, 0, 3), z: clamp(z, -2.3, 2.3) }
       })
@@ -483,7 +494,7 @@ export const useRoomStore = create<RoomStore>()((set, get) => {
       record(`height:${target}`, 300)
       const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
       patchObject(target, (o) => {
-        if (o.mount === 'wall') return { ...o, y: clamp(y, 0.3, 2.7) }
+        if (o.mount === 'wall') return { ...o, y: clamp(y, minObjectY(o), 2.7) }
         return { ...o, y: clamp(y, 0, 3) }
       })
     },

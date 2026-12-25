@@ -29,6 +29,13 @@ export interface PMeshProps extends Omit<MeshElementProps, 'material' | 'childre
   opacity?: number
   /** material side, e.g. THREE.DoubleSide for open cones (lamp shades, horns) */
   side?: THREE.Side
+  /**
+   * Emissive strength for parts that are lit from inside (lampshades, lantern
+   * paper). The emissive colour follows the part colour unless `glowColor` is
+   * given. Keep it ≤ ~0.5 so bloom stays reserved for flames.
+   */
+  glow?: number
+  glowColor?: string
   children?: ReactNode
 }
 
@@ -36,10 +43,10 @@ export interface PMeshProps extends Omit<MeshElementProps, 'material' | 'childre
  * A customizable sub-mesh. Its material is generated from the object's part
  * style, and clicking it activates that part in the inspector.
  */
-export function PMesh({ part, tint, opacity, side, children, onPointerDown, ...rest }: PMeshProps) {
+export function PMesh({ part, tint, opacity, side, glow = 0, glowColor, children, onPointerDown, ...rest }: PMeshProps) {
   const object = useSceneObject()
   const style = object.parts[part]
-  const material = useCozyMaterial(style, tint, opacity ?? 1, side)
+  const material = useCozyMaterial(style, tint, opacity ?? 1, side, glow, glowColor)
   const selectPart = useRoomStore((state) => state.selectPart)
   const selected = useRoomStore((state) => state.selectedId === object.id)
   const activePart = useRoomStore((state) => state.selectedId === object.id && state.selectedPart === part)

@@ -43,6 +43,47 @@ function FlickeringLight({
   return <pointLight ref={ref} position={position} color={color} intensity={intensity} distance={distance} decay={2} castShadow={false} />
 }
 
+/**
+ * Fireplace glow.
+ *
+ * A point light sitting in the firebox radiates in every direction, so it
+ * lit the wall (and the masonry around it) even when the fireplace was pushed
+ * against it. A spotlight aimed along the fireplace's own front direction
+ * keeps the light inside the room: it follows the object when it is moved or
+ * rotated, but can never shine through the wall behind it.
+ *
+ * No shadow map — the single directional light stays the only shadow caster.
+ */
+function FireplaceLight({ fireplace, intensity }: { fireplace: SceneObject; intensity: number }) {
+  const ref = useRef<THREE.SpotLight>(null)
+  const radians = (fireplace.rotation * Math.PI) / 180
+  const scale = fireplace.scale
+  // local +Z is the firebox opening (hearth and flames face +Z)
+  const sin = Math.sin(radians)
+  const cos = Math.cos(radians)
+
+  useFrame((state) => {
+    if (!ref.current) return
+    const t = state.clock.elapsedTime * 7
+    ref.current.intensity = intensity * (0.84 + Math.sin(t) * 0.1 + Math.sin(t * 2.7 + 1.3) * 0.06)
+  })
+
+  return (
+    <spotLight
+      ref={ref}
+      position={[fireplace.x + sin * 0.42 * scale, 0.55 * scale, fireplace.z + cos * 0.42 * scale]}
+      target-position={[fireplace.x + sin * 2.6, 0.1, fireplace.z + cos * 2.6]}
+      color="#ff9548"
+      intensity={intensity}
+      distance={4.2}
+      angle={0.95}
+      penumbra={0.95}
+      decay={2}
+      castShadow={false}
+    />
+  )
+}
+
 /** Tone mapping, shadow settings and a soft procedural environment. */
 export function RendererSetup() {
   const { gl, scene } = useThree()
@@ -146,33 +187,20 @@ export function SceneLights() {
       )}
 
       {lighting.fireplaceLight &&
-        fireplaces.map((fireplace) => {
-          const radians = (fireplace.rotation * Math.PI) / 180
-          const offset = 0.28 * fireplace.scale
-          return (
-            <FlickeringLight
-              key={fireplace.id}
-              position={[
-                fireplace.x + Math.sin(radians) * offset,
-                0.7 * fireplace.scale,
-                fireplace.z + Math.cos(radians) * offset,
-              ]}
-              color="#ff9548"
-              intensity={3.4 * lighting.intensity}
-              distance={5.5}
-              speed={7}
-            />
-          )
-        })}
+        fireplaces.map((fireplace) => (
+          <FireplaceLight key={fireplace.id} fireplace={fireplace} intensity={3.2 * lighting.intensity} />
+        ))}
 
       {lighting.lampLight &&
         lamps.map((lamp) => {
-          // Desk lamps sit on a table (low, tight pool of light); floor lamps and
-          // paper lanterns hang high and wash a wider area.
+          // Desk lamps sit on a table (low, tight pool of light); floor lamps
+          // and paper lanterns hang high and wash a wider area.
           const kind = lamp.type === 'desk-lamp' ? 'desk' : lamp.type === 'lantern' ? 'lantern' : 'floor'
-          const height = kind === 'desk' ? 0.42 : kind === 'lantern' ? 0.05 : 1.5
-          const intensity = (kind === 'desk' ? 1.5 : kind === 'lantern' ? 1.9 : 2.4) * lighting.intensity
-          const distance = kind === 'desk' ? 3.2 : 5
+          // The lantern's paper body hangs 0.12 m *under* its wall hook, so
+          // the light belongs at the paper — not at the bracket above it.
+          const height = kind === 'desk' ? 0.42 : kind === 'lantern' ? -0.12 : 1.5
+          const intensity = (kind === 'desk' ? 1.2 : kind === 'lantern' ? 1.4 : 2.0) * lighting.intensity
+          const distance = kind === 'desk' ? 2.6 : kind === 'lantern' ? 2.8 : 4
           const color = lamp.type === 'lantern' ? '#ff9d6b' : '#ffcb8c'
           return (
             <pointLight
@@ -191,10 +219,10 @@ export function SceneLights() {
         candles.map((candle) => (
           <FlickeringLight
             key={candle.id}
-            position={[candle.x, 0.45, candle.z]}
+            position={[candle.x, 0.34, candle.z]}
             color="#ffb877"
-            intensity={0.9 * lighting.intensity}
-            distance={2.4}
+            intensity={0.5 * lighting.intensity}
+            distance={1.8}
             speed={9}
             seed={candle.x}
           />
@@ -206,8 +234,8 @@ export function SceneLights() {
             key={cauldron.id}
             position={[cauldron.x, 0.95, cauldron.z]}
             color="#4ce0a8"
-            intensity={2.6 * lighting.intensity}
-            distance={3.4}
+            intensity={1.6 * lighting.intensity}
+            distance={2.8}
             decay={2}
             castShadow={false}
           />

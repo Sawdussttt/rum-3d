@@ -49,7 +49,7 @@ export const lightingPresets: LightingPreset[] = [
     subtitle: 'Камин, свечи, глубокие тени',
     ambient: 0.16,
     kelvin: 2400,
-    bloom: 1.05,
+    bloom: 0.65,
     shadows: 0.65,
     exposure: 1.05,
     windowLight: true,
@@ -69,7 +69,9 @@ export const lightingPresets: LightingPreset[] = [
     subtitle: 'Синий сумрак и изумрудное свечение',
     ambient: 0.2,
     kelvin: 8200,
-    bloom: 1.45,
+    // Kept low: a strong bloom here turned every lit lampshade and candle
+    // into a giant white ball.
+    bloom: 0.6,
     shadows: 0.5,
     exposure: 1.0,
     windowLight: true,

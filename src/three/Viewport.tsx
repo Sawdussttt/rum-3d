@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo } from 'react'
+import { Suspense, useEffect, useMemo, useRef } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing'
 import * as THREE from 'three'
@@ -16,6 +16,7 @@ import { DragController } from './DragController'
 import { RendererSetup, SceneLights, useLightingPreset } from './Lights'
 import { Room } from './Room'
 import { SceneObjects, SelectedTransformControls } from './SceneObjectView'
+import { PickBadge } from './PickBadge'
 import { checkRoomBounds, objectBounds, validateAndFitPreset } from '../lib/roomBounds'
 import type { SceneObject } from '../types'
 
@@ -42,10 +43,13 @@ function Effects() {
     <EffectComposer multisampling={0} enableNormalPass={false}>
       <Bloom
         intensity={Math.max(0, bloom)}
-        luminanceThreshold={0.72}
-        luminanceSmoothing={0.28}
-        mipmapBlur={false}
-        radius={0.72}
+        // High threshold: only genuinely bright emitters (flames, filaments)
+        // bloom. Lower values turned every lit lampshade and white wall into a
+        // giant white ball.
+        luminanceThreshold={0.9}
+        luminanceSmoothing={0.14}
+        mipmapBlur
+        radius={0.55}
       />
       <Vignette offset={0.22} darkness={preset.vignette} eskil={false} />
     </EffectComposer>
@@ -81,12 +85,13 @@ function ShadowUpdater() {
  * Never mutates anything.
  */
 function DebugBridge() {
-  const { gl, scene } = useThree()
+  const { gl, scene, camera } = useThree()
   useEffect(() => {
     const w = window as unknown as { __rum?: unknown }
     w.__rum = {
       gl,
       scene,
+      camera,
       store: useRoomStore,
       ui: useUIStore,
       settings: useSettingsStore,
@@ -162,7 +167,7 @@ function DebugBridge() {
     return () => {
       delete (window as unknown as { __rum?: unknown }).__rum
     }
-  }, [gl, scene])
+  }, [gl, scene, camera])
   return null
 }
 
@@ -200,8 +205,10 @@ export function Viewport() {
     }),
     [],
   )
+  const badgeRef = useRef<HTMLDivElement>(null)
 
   return (
+    <div className="relative h-full w-full">
     <Canvas
       shadows
       orthographic
@@ -225,8 +232,15 @@ export function Viewport() {
       <SelectedTransformControls />
       <Effects />
       <ShadowUpdater />
-      <ScreenshotBridge />
-      <DebugBridge />
-    </Canvas>
+        <ScreenshotBridge />
+        <DebugBridge />
+        <PickBadge target={badgeRef} />
+      </Canvas>
+      <div
+        ref={badgeRef}
+        className="pointer-events-none absolute z-20 hidden -translate-x-1/2 -translate-y-[130%] whitespace-nowrap rounded-full border border-ember-300/40 bg-shell-900/90 px-2.5 py-1 text-[10px] text-cream-100/90 shadow-panel backdrop-blur-md"
+        style={{ display: 'none' }}
+      />
+    </div>
   )
 }

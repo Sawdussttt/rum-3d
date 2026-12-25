@@ -272,15 +272,22 @@ try {
   language = { error: String(error) }
 }
 
-// ————— Editor header: only «Homi», no tagline —————
+// ————— Editor header: transparent wordmark only, no plaque / no text label —————
 let header = null
 try {
   header = await page.evaluate(() => {
-    const text = document.querySelector('header')?.innerText ?? ''
+    const el = document.querySelector('header')
+    const text = el?.innerText ?? ''
+    const svg = el?.querySelector('svg')
+    const rect = svg?.getBoundingClientRect()
     return {
       text: text.replace(/\s+/g, ' ').trim(),
-      hasHomi: /\bHomi\b/.test(text),
       hasTagline: /3d room builder/i.test(text),
+      // a text label next to the logo would be a duplicate
+      hasTextLabel: /\bHomi\b/.test(text),
+      hasLogo: !!svg,
+      logoLabel: svg?.getAttribute('aria-label') ?? null,
+      logoSize: rect ? { w: Math.round(rect.width), h: Math.round(rect.height) } : null,
     }
   })
 } catch (error) {
@@ -747,6 +754,117 @@ try {
   presetsProbe = { error: String(error) }
 }
 
+// ————— Settings modal: nothing clipped, close always reachable —————
+let modal = null
+try {
+  const measureModal = () =>
+    page.evaluate(() => {
+      const panel = document.querySelector('.homi-modal')
+      if (!panel) return { open: false }
+      const box = (el) => {
+        if (!el) return null
+        const r = el.getBoundingClientRect()
+        return {
+          x: +r.x.toFixed(1),
+          y: +r.y.toFixed(1),
+          w: +r.width.toFixed(1),
+          h: +r.height.toFixed(1),
+          top: +r.top.toFixed(1),
+          bottom: +r.bottom.toFixed(1),
+        }
+      }
+      const body = panel.querySelector('.homi-modal-body')
+      const closeBtn = panel.querySelector('.homi-modal-foot button')
+      const toggle = panel.querySelector('button[role="switch"]')
+      const slider = panel.querySelector('input[type="range"]')
+      const pr = panel.getBoundingClientRect()
+      const inPanel = (el) => {
+        if (!el) return false
+        const r = el.getBoundingClientRect()
+        return r.top >= pr.top - 0.5 && r.bottom <= pr.bottom + 0.5
+      }
+      return {
+        open: true,
+        viewport: { w: window.innerWidth, h: window.innerHeight },
+        panel: box(panel),
+        body: box(body),
+        close: box(closeBtn),
+        toggle: box(toggle),
+        slider: box(slider),
+        bodyScrolls: !!body && body.scrollHeight > body.clientHeight + 1,
+        panelFits: pr.top >= -0.5 && pr.bottom <= window.innerHeight + 0.5,
+        closeReachable: !!closeBtn && closeBtn.getBoundingClientRect().bottom <= window.innerHeight + 0.5,
+        toggleInside: inPanel(toggle),
+      }
+    })
+
+  await page.click('button[title="Настройки"]')
+  await page.waitForTimeout(400)
+  const atLarge = await measureModal()
+  await page.setViewportSize({ width: 800, height: 600 })
+  await page.waitForTimeout(400)
+  const atSmall = await measureModal()
+  await page.evaluate(() => document.querySelector('.homi-modal-foot button')?.click())
+  await page.waitForTimeout(300)
+  const closed = await page.evaluate(() => !document.querySelector('.homi-modal'))
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.waitForTimeout(300)
+  modal = { atLarge, atSmall, closed }
+} catch (error) {
+  modal = { error: String(error) }
+}
+
+// ————— Overlapping objects: repeated click cycles, x-ray highlight —————
+let pick = null
+try {
+  await page.evaluate(() => window.__rum.store.getState().loadPreset('alchemist'))
+  await page.waitForTimeout(900)
+  const placed = await page.evaluate(() => {
+    const s = window.__rum.store.getState()
+    s.addObject('nightstand')
+    s.addObject('cauldron')
+    const st = window.__rum.store.getState()
+    const night = st.objects.find((o) => o.type === 'nightstand')
+    const caul = st.objects.find((o) => o.type === 'cauldron')
+    // drop the cauldron right inside the nightstand
+    st.setObjectPosition(caul.id, night.x, 0, night.z)
+    const THREE = window.__rum.THREE
+    const v = new THREE.Vector3(night.x, 0.45, night.z).project(window.__rum.camera)
+    const r = document.querySelector('canvas').getBoundingClientRect()
+    return {
+      night: night.id,
+      cauldron: caul.id,
+      x: r.left + (v.x * 0.5 + 0.5) * r.width,
+      y: r.top + (-v.y * 0.5 + 0.5) * r.height,
+    }
+  })
+  await page.waitForTimeout(500)
+  await page.mouse.click(placed.x, placed.y)
+  await page.waitForTimeout(400)
+  const first = await page.evaluate(() => window.__rum.store.getState().selectedId)
+  await page.mouse.click(placed.x, placed.y)
+  await page.waitForTimeout(400)
+  const second = await page.evaluate(() => window.__rum.store.getState().selectedId)
+  const highlight = await page.evaluate(() => {
+    const found = []
+    window.__rum.scene.traverse((o) => {
+      if (o.isLineSegments) {
+        found.push({
+          visible: o.visible,
+          depthTest: o.material?.depthTest ?? null,
+          renderOrder: o.renderOrder,
+        })
+      }
+    })
+    return found
+  })
+  pick = { ...placed, first, second, cycled: first !== second, highlight }
+  await page.evaluate(() => window.__rum.store.getState().loadPreset('vintage'))
+  await page.waitForTimeout(600)
+} catch (error) {
+  pick = { error: String(error) }
+}
+
 const shot = `/tmp/probe-${Date.now()}.png`
 await page.screenshot({ path: shot })
 
@@ -829,6 +947,14 @@ const report = [
   '=== FIT ===',
   '```json',
   JSON.stringify(fitProbe),
+  '```',
+  '=== MODAL ===',
+  '```json',
+  JSON.stringify(modal),
+  '```',
+  '=== PICK ===',
+  '```json',
+  JSON.stringify(pick),
   '```',
   '=== PRESETS ===',
   '```json',

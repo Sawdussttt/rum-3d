@@ -24,7 +24,7 @@ import { audioEngine } from '../audio/audioEngine'
 import { persistSettings } from '../store/useSettingsStore'
 import { presetName, useT } from '../i18n'
 import { resetCamera } from '../three/CameraRig'
-import { HomiIcon } from './HomiLogo'
+import { HomiWordmark } from './HomiLogo'
 import { SettingsModal } from './SettingsModal'
 
 function downloadFile(content: string, filename: string, type: string) {
@@ -190,10 +190,12 @@ export function TopBar() {
         <Menu size={15} />
       </button>
 
-      <div className="flex items-center gap-2.5">
-        <HomiIcon size={32} className="shrink-0 drop-shadow-[0_4px_12px_rgba(126,31,43,0.4)]" />
-        <span className="block font-display text-[15px] tracking-wide text-cream-50">Homi</span>
-      </div>
+      {/* Transparent wordmark only — no plaque, no duplicated text label. */}
+      <HomiWordmark
+        size={104}
+        showPlaque={false}
+        className="shrink-0 drop-shadow-[0_2px_6px_rgba(0,0,0,0.4)]"
+      />
 
       <div className="mx-1 hidden h-8 w-px bg-white/10 sm:block" />
 

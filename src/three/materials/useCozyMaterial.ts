@@ -46,6 +46,9 @@ export function useCozyMaterial(
   tint?: string,
   opacity = 1,
   side: THREE.Side = THREE.FrontSide,
+  /** Emissive strength — used by lit fabrics (lampshades, lantern paper). */
+  glowIntensity = 0,
+  glowColor?: string,
 ): CozyMaterial {
   const material = useMemo(() => createCozyMaterial(), [])
   const transparentRef = useRef<boolean | null>(null)
@@ -60,11 +63,15 @@ export function useCozyMaterial(
     material.transparent = transparent
     material.depthWrite = !transparent
     material.side = side
+    // Emissive follows the part colour, so recolouring a lit shade updates the
+    // glow too. Kept well under 1 so the bloom threshold is never crossed.
+    material.emissive.set(glowColor ?? style?.color ?? '#000000')
+    material.emissiveIntensity = glowIntensity
     const needsUpdate = transparentRef.current !== transparent || sideRef.current !== side
     transparentRef.current = transparent
     sideRef.current = side
     if (needsUpdate) material.needsUpdate = true
-  }, [material, style, tint, opacity, side])
+  }, [material, style, tint, opacity, side, glowIntensity, glowColor])
 
   // Pictures are applied after the base style so the tint never darkens them.
   useEffect(() => {

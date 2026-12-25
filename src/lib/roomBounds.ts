@@ -170,6 +170,43 @@ export const WALL_FIT: Record<string, WallFit> = {
 export const DEFAULT_WALL_FIT: WallFit = { back: -0.05, half: 0.5 }
 
 /**
+ * Lowest point of each wall model in *local* space. Most wall items are built
+ * around their centre, so their geometry reaches below the origin — a door
+ * (2.3 m jambs centred on the origin) goes 1.15 m under it. Without this table
+ * a door dragged to `y = 0.3` sinks half a metre through the floor.
+ */
+export const WALL_MIN_Y: Record<string, number> = {
+  'window-arched': -1.3, // curtains
+  'window-classic': -0.98, // sill
+  door: -1.15, // jambs
+  painting: -0.385, // frame
+  'wall-shelf': -0.27, // diagonal bracket
+  'kitchen-wall-cabinet': -0.37, // carcass
+  'shoji-screen': -0.965, // frame
+  lantern: -0.395, // tassel
+  blinds: -0.318, // bottom rail
+  mirror: -0.547, // beaded rim
+  'wall-clock': -0.27, // rim tube
+  radiator: -0.29, // bottom rail
+  'range-hood': -0.21, // grease filter
+}
+
+/** Local-space lowest point of a model (0 when unknown — floor items sit on y=0). */
+export function wallMinY(type: string): number {
+  return WALL_MIN_Y[type] ?? 0
+}
+
+/**
+ * Lowest allowed world `y` for an object. Wall items are lifted so that their
+ * lowest vertex rests exactly on the floor; floor items simply cannot go below
+ * the floor plane.
+ */
+export function minObjectY(object: SceneObject): number {
+  if (object.mount !== 'wall') return 0
+  return Math.max(0.3, -wallMinY(object.type) * object.scale)
+}
+
+/**
  * Distance from the room centre to the origin of a wall item, so that the
  * item's back plane rests `WALL_GAP` in front of the inner wall face.
  */
@@ -412,10 +449,19 @@ export function validateAndFitPreset(objects: SceneObject[]): FitResult {
       const before = alongWall(object)
       const along = clamp(before, min, max)
       const depth = wallDepthOffset(object.type, object.scale)
+      // A wall item is centred on its origin, so a door dragged low would put
+      // its jambs through the floor. Lift it until its lowest vertex touches y=0.
+      const minY = minObjectY(object)
+      const y = clamp(object.y, minY, 2.7)
       next[index] =
-        wall === 'left' ? { ...object, x: depth, z: along } : { ...object, x: along, z: depth }
+        wall === 'left'
+          ? { ...object, x: depth, y, z: along }
+          : { ...object, x: along, y, z: depth }
       if (Math.abs(along - before) > 1e-6) {
         changed.push(`${object.id}: along ${before.toFixed(3)}→${along.toFixed(3)}`)
+      }
+      if (Math.abs(y - object.y) > 1e-6) {
+        changed.push(`${object.id}: y ${object.y.toFixed(3)}→${y.toFixed(3)}`)
       }
     })
 

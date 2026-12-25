@@ -20,6 +20,21 @@ import {
   useSelectedSurfaceId,
   useSelectionStyles,
 } from '../selection'
+import { minObjectY, objectBounds } from '../../lib/roomBounds'
+
+/** Other objects whose footprint intersects the selected one (nested / piled up). */
+function useOverlappingObjects(id: string | null, mount: 'floor' | 'wall' | undefined) {
+  const objects = useRoomStore((state) => state.objects)
+  if (!id) return []
+  const box = objects.find((item) => item.id === id)
+  if (!box) return []
+  const a = objectBounds(box)
+  return objects.filter((item) => {
+    if (item.id === id || item.mount !== mount) return false
+    const b = objectBounds(item)
+    return a.minX < b.maxX && b.minX < a.maxX && a.minZ < b.maxZ && b.minZ < a.maxZ
+  })
+}
 
 const SURFACES: SurfaceId[] = ['floor', 'wallBack', 'wallLeft']
 
@@ -169,10 +184,17 @@ export function InspectorTab() {
   const setRightTab = useUIStore((state) => state.setRightTab)
   const transformMode = useUIStore((state) => state.transformMode)
   const setTransformMode = useUIStore((state) => state.setTransformMode)
+  const selectObject = useRoomStore((state) => state.selectObject)
   const t = useT()
+  const overlapping = useOverlappingObjects(object?.id ?? null, object?.mount)
 
   if (!object && !surfaceId) return <EmptyInspector />
   if (!style) return <EmptyInspector />
+  const minY = object ? minObjectY(object) : 0
+  const floorLimitNote =
+    object && object.mount === 'wall' && minY > 0.3
+      ? `Нижняя граница ${minY.toFixed(2)} м — нижняя кромка модели стоит на полу.`
+      : ''
 
   const catalogItem = object ? getCatalogItem(object.type) : null
   const Icon = object ? iconForType(object.type) : Layers
@@ -293,7 +315,7 @@ export function InspectorTab() {
             <NumberField
               label="Y (высота)"
               value={object.y}
-              min={object.mount === 'wall' ? 0.3 : 0}
+              min={minY}
               max={object.mount === 'wall' ? 2.7 : 3}
               onCommit={(value) => setObjectPosition(object.id, object.x, value, object.z)}
             />
@@ -310,12 +332,15 @@ export function InspectorTab() {
             <Slider
               label="Высота Y"
               value={object.y}
-              min={object.mount === 'wall' ? 0.3 : 0}
+              min={minY}
               max={object.mount === 'wall' ? 2.7 : 3}
               step={0.05}
               format={(value) => `${value.toFixed(2)} м`}
               onChange={(value) => setObjectHeight(value)}
-              hint="Тяните гизмо вверх/вниз или двигайте слайдер — фонарь можно поднять на любую высоту."
+              hint={
+                floorLimitNote ||
+                'Тяните гизмо вверх/вниз или двигайте слайдер — фонарь можно поднять на любую высоту.'
+              }
             />
           </div>
 
@@ -323,11 +348,29 @@ export function InspectorTab() {
             <button
               type="button"
               className="chip"
-              onClick={() => setObjectHeight(0)}
-              title="Сбросить высоту к полу (Y = 0)"
+              onClick={() => setObjectHeight(object.mount === 'wall' ? minY : 0)}
+              title="Сбросить высоту к полу (нижняя кромка модели на уровне пола)"
             >
               На пол
             </button>
+            <button
+              type="button"
+              className="chip"
+              onClick={() => setObjectHeight(Math.min(object.mount === 'wall' ? 2.7 : 3, object.y + 0.6))}
+              title="Приподнять объект, чтобы вытащить его из другого"
+            >
+              Вытащить вверх
+            </button>
+            {overlapping.length > 0 && (
+              <button
+                type="button"
+                className="chip chip-active"
+                onClick={() => selectObject(overlapping[0].id)}
+                title="Под курсором несколько объектов — переключить выделение"
+              >
+                Переключить: {overlapping[0].name}
+              </button>
+            )}
             {object.mount === 'floor' && (
               <div className="flex flex-1 items-center gap-2">
                 <span className="label-xs shrink-0">Поворот Y</span>
@@ -348,8 +391,16 @@ export function InspectorTab() {
             )}
           </div>
           <p className="mt-2 text-[10px] leading-relaxed text-muted/70">
-            R — поворот +90°, Shift+R — −90° (плавная анимация 150 мс). Delete — удалить, Esc — снять выделение.
+            R — поворот +90°, Shift+R — −90° (плавная анимация 150 мс). Delete — удалить, Esc — снять
+            выделение. Клик по тому же месту или Alt+клик перебирает объекты под курсором.
           </p>
+          {overlapping.length > 0 && (
+            <p className="mt-1.5 text-[10px] leading-relaxed text-ember-300/80">
+              Объект пересекается с {overlapping.length}{' '}
+              {overlapping.length === 1 ? 'другим объектом' : 'другими объектами'} — кликните по нему ещё раз,
+              чтобы переключиться.
+            </p>
+          )}
         </Section>
       )}
 

@@ -1213,13 +1213,17 @@ export function DeskLamp() {
       <PMesh part="base" position={[0.05, 0.4, 0]} rotation={[0, 0, -0.5]}>
         <cylinderGeometry args={[0.011, 0.011, 0.24, 10]} />
       </PMesh>
-      {/* green glass shade (half capsule) */}
-      <PMesh part="shade" position={[0.13, 0.46, 0]} rotation={[0, 0, 0.9]} scale={[1, 0.8, 1]}>
+      {/* green glass shade (half capsule) — lit from inside, softly */}
+      <PMesh part="shade" glow={0.45} position={[0.13, 0.46, 0]} rotation={[0, 0, 0.9]} scale={[1, 0.8, 1]}>
         <sphereGeometry args={[0.085, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2]} />
       </PMesh>
       <PMesh part="shade" position={[0.13, 0.46, 0]} rotation={[0, 0, 0.9]} scale={[1, 0.8, 1]}>
         <torusGeometry args={[0.085, 0.008, 8, 24]} />
       </PMesh>
+      <mesh position={[0.15, 0.43, 0]}>
+        <sphereGeometry args={[0.022, 10, 10]} />
+        <meshStandardMaterial color="#fff2dc" emissive="#ffc98a" emissiveIntensity={0.8} toneMapped={false} />
+      </mesh>
     </group>
   )
 }
@@ -1321,8 +1325,8 @@ export function Lantern() {
       <PMesh part="frame" position={[0, 0.05, 0.02]}>
         <cylinderGeometry args={[0.01, 0.01, 0.16, 8]} />
       </PMesh>
-      {/* paper body */}
-      <PMesh part="paper" position={[0, -0.12, 0.02]} scale={[1, 1.12, 1]}>
+      {/* paper body — the paper is lit from inside, so it glows softly */}
+      <PMesh part="paper" glow={0.55} glowColor="#ffb08a" position={[0, -0.12, 0.02]} scale={[1, 1.12, 1]}>
         <sphereGeometry args={[0.19, 28, 18]} />
       </PMesh>
       {/* ribs */}

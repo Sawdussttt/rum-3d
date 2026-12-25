@@ -83,8 +83,8 @@ export const Candles = memo(function Candles() {
             <cylinderGeometry args={[0.045, 0.05, 0.03, 14]} />
           </PMesh>
           <mesh position={[0, 0.06 + candle.h, 0]}>
-            <sphereGeometry args={[0.016, 8, 8]} />
-            <meshBasicMaterial color="#ffc178" toneMapped={false} />
+            <sphereGeometry args={[0.013, 8, 8]} />
+            <meshBasicMaterial color="#ffbe72" toneMapped={false} />
           </mesh>
         </group>
       ))}
@@ -103,15 +103,18 @@ export function FloorLamp() {
       <PMesh part="base" position={[0, 0.76, 0]}>
         <cylinderGeometry args={[0.017, 0.02, 1.44, 10]} />
       </PMesh>
-      <PMesh part="shade" side={THREE.DoubleSide} position={[0, 1.53, 0]}>
+      {/* The shade itself carries the light: a soft emissive fabric, no separate
+          glowing ball next to it. */}
+      <PMesh part="shade" side={THREE.DoubleSide} glow={0.4} position={[0, 1.53, 0]}>
         <cylinderGeometry args={[0.21, 0.3, 0.36, 26, 1, true]} />
       </PMesh>
       <PMesh part="base" position={[0, 1.71, 0]}>
         <sphereGeometry args={[0.03, 10, 10]} />
       </PMesh>
-      <mesh position={[0, 1.48, 0]}>
-        <sphereGeometry args={[0.06, 12, 12]} />
-        <meshStandardMaterial color="#fff0d0" emissive="#ffcb86" emissiveIntensity={1.6} toneMapped={false} />
+      {/* small warm bulb tucked inside the shade */}
+      <mesh position={[0, 1.5, 0]}>
+        <sphereGeometry args={[0.035, 12, 12]} />
+        <meshStandardMaterial color="#fff2dc" emissive="#ffc98a" emissiveIntensity={0.85} toneMapped={false} />
       </mesh>
     </group>
   )
@@ -354,8 +357,8 @@ export function Cauldron() {
         <cylinderGeometry args={[0.31, 0.31, 0.02, 26]} />
       </PMesh>
       <mesh ref={glowRef} position={[0, 0.84, 0]}>
-        <sphereGeometry args={[0.16, 14, 12]} />
-        <meshBasicMaterial color={liquidColor} transparent opacity={0.32} toneMapped={false} />
+        <sphereGeometry args={[0.12, 14, 12]} />
+        <meshBasicMaterial color={liquidColor} transparent opacity={0.22} toneMapped={false} />
       </mesh>
       {[0, 1, 2].map((index) => (
         <mesh
@@ -428,8 +431,8 @@ export function Crystals() {
         </group>
       ))}
       <mesh position={[0, 0.3, 0]}>
-        <sphereGeometry args={[0.14, 12, 10]} />
-        <meshBasicMaterial color={crystalColor} transparent opacity={0.18} toneMapped={false} />
+        <sphereGeometry args={[0.1, 12, 10]} />
+        <meshBasicMaterial color={crystalColor} transparent opacity={0.14} toneMapped={false} />
       </mesh>
     </group>
   )

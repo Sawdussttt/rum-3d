@@ -95,7 +95,8 @@ export function createSurfaceStyle(color: string, textureId: string | null, extr
 const WALL_DEFAULTS: Record<string, { y: number; wall: 'back' | 'left' }> = {
   'window-arched': { y: 1.6, wall: 'back' },
   'window-classic': { y: 1.65, wall: 'back' },
-  door: { y: 1.1, wall: 'back' },
+  // 1.16 puts the door's lowest jamb exactly on the floor (jambs reach −1.15).
+  door: { y: 1.16, wall: 'back' },
   painting: { y: 1.8, wall: 'back' },
   'wall-shelf': { y: 1.95, wall: 'back' },
   'kitchen-wall-cabinet': { y: 1.55, wall: 'back' },

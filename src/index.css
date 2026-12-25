@@ -272,6 +272,50 @@ canvas {
   animation: homi-panel-in 0.18s ease-out both;
 }
 
+/*
+ * Modal dialog: never taller than the viewport (minus the 32 px margin the
+ * backdrop padding provides), never clipped at the top. The header and the
+ * «Закрыть» footer stay put while only `.homi-modal-body` scrolls, so on a
+ * 800×600 window every control stays reachable.
+ */
+.homi-modal {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 32px);
+  padding: 18px 20px 16px;
+  overflow: hidden;
+}
+
+.homi-modal-head {
+  flex-shrink: 0;
+  margin-bottom: 14px;
+}
+
+.homi-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.homi-modal-foot {
+  flex-shrink: 0;
+  padding-top: 14px;
+}
+
+@media (max-height: 560px) {
+  .homi-modal {
+    padding: 14px 16px 12px;
+  }
+
+  .homi-modal-head {
+    margin-bottom: 10px;
+  }
+
+  .homi-modal-foot {
+    padding-top: 10px;
+  }
+}
+
 @keyframes homi-panel-in {
   from {
     opacity: 0;

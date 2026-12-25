@@ -3,7 +3,7 @@ import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useRoomStore } from '../store/useRoomStore'
 import { objectRefs } from './SceneObjectView'
-import { DEFAULT_WALL_FIT, WALL_FIT, wallDepthOffset } from '../lib/roomBounds'
+import { DEFAULT_WALL_FIT, WALL_FIT, minObjectY, wallDepthOffset } from '../lib/roomBounds'
 
 export const GRID_SNAP = 0.25
 
@@ -66,7 +66,9 @@ export function DragController() {
           state.markDragMoved()
           moved = true
         }
-        const y = snap(clamp(hit.y, 0.6, 2.55), 0.1)
+        // Never below the model's own lowest vertex (a door's jambs reach
+        // 1.15 m under its origin, so its floor limit is y = 1.15).
+        const y = snap(clamp(hit.y, minObjectY(object), 2.55), 0.1)
         const fit = WALL_FIT[object.type] ?? DEFAULT_WALL_FIT
         const limit = 2.5 - fit.half * object.scale
         if (object.wall === 'left') {

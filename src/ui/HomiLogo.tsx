@@ -20,6 +20,11 @@ const LETTER_FONT = "'Comfortaa','Nunito','Segoe UI',system-ui,sans-serif"
 interface WordmarkProps {
   size?: number
   showBow?: boolean
+  /**
+   * Draw the cocoa plaque behind the letters. Off for the editor header,
+   * where the wordmark sits on the app's own shell and must stay transparent.
+   */
+  showPlaque?: boolean
   className?: string
 }
 
@@ -39,8 +44,8 @@ function letterProps(fontSize: number, y: number) {
   }
 }
 
-export function HomiWordmark({ size = 120, showBow = true, className }: WordmarkProps) {
-  const uid = `hw-${size}-${showBow ? 'bow' : 'plain'}`
+export function HomiWordmark({ size = 120, showBow = true, showPlaque = true, className }: WordmarkProps) {
+  const uid = `hw-${size}-${showBow ? 'bow' : 'plain'}-${showPlaque ? 'plaque' : 'plain'}`
   const gradId = `homi-cream-${uid}`
   const sheenId = `homi-sheen-${uid}`
   const shadowId = `homi-shadow-${uid}`
@@ -48,12 +53,17 @@ export function HomiWordmark({ size = 120, showBow = true, className }: Wordmark
 
   const letters = letterProps(56, 63)
 
+  // Without the plaque the artwork is cropped tight around the letters + bow,
+  // so the header logo stays compact instead of carrying empty margins.
+  const viewBox = showPlaque ? '0 0 220 92' : '0 8 200 76'
+  const aspect = showPlaque ? 0.42 : 76 / 200
+
   return (
     <svg
       className={className}
       width={size}
-      height={size * 0.42}
-      viewBox="0 0 220 92"
+      height={size * aspect}
+      viewBox={viewBox}
       role="img"
       aria-label="Homi"
     >
@@ -80,28 +90,32 @@ export function HomiWordmark({ size = 120, showBow = true, className }: Wordmark
         </mask>
       </defs>
 
-      {/* plaque */}
-      <rect
-        x="2"
-        y="2"
-        width="216"
-        height="88"
-        rx="24"
-        fill={HOMI_COLORS.plaque}
-        stroke={HOMI_COLORS.plaqueEdge}
-        strokeWidth="2"
-      />
-      <rect
-        x="9"
-        y="9"
-        width="202"
-        height="74"
-        rx="18"
-        fill="none"
-        stroke="#FFF3E0"
-        strokeOpacity="0.08"
-        strokeWidth="1.5"
-      />
+      {/* plaque (optional — the editor header uses the transparent wordmark) */}
+      {showPlaque && (
+        <>
+          <rect
+            x="2"
+            y="2"
+            width="216"
+            height="88"
+            rx="24"
+            fill={HOMI_COLORS.plaque}
+            stroke={HOMI_COLORS.plaqueEdge}
+            strokeWidth="2"
+          />
+          <rect
+            x="9"
+            y="9"
+            width="202"
+            height="74"
+            rx="18"
+            fill="none"
+            stroke="#FFF3E0"
+            strokeOpacity="0.08"
+            strokeWidth="1.5"
+          />
+        </>
+      )}
 
       {/* soft shadow under the letters */}
       <g filter={`url(#${shadowId})`}>
