@@ -855,6 +855,12 @@ try {
   await page.click('button[title="Настройки"]')
   await page.waitForTimeout(400)
   const atLarge = await measureModal()
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.waitForTimeout(400)
+  const at720 = await measureModal()
+  await page.setViewportSize({ width: 1024, height: 640 })
+  await page.waitForTimeout(400)
+  const at640 = await measureModal()
   await page.setViewportSize({ width: 800, height: 600 })
   await page.waitForTimeout(400)
   const atSmall = await measureModal()
@@ -863,7 +869,7 @@ try {
   const closed = await page.evaluate(() => !document.querySelector('.homi-modal'))
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.waitForTimeout(300)
-  modal = { atLarge, atSmall, closed }
+  modal = { atLarge, at720, at640, atSmall, closed }
 } catch (error) {
   modal = { error: String(error) }
 }
@@ -936,6 +942,58 @@ try {
   await page.waitForTimeout(600)
 } catch (error) {
   pick = { error: String(error) }
+}
+
+// ————— Lighting: magical dusk keeps bloom/local lights bounded —————
+let light = null
+try {
+  await page.evaluate(() => {
+    const st = window.__rum.store.getState()
+    st.loadPreset('alchemist')
+    st.applyLightingPreset('magical-dusk')
+  })
+  await page.waitForTimeout(1400)
+  light = await page.evaluate(() => {
+    const { scene, store } = window.__rum
+    const spots = []
+    const points = []
+    const emissive = []
+    scene.traverse((o) => {
+      if (o.isSpotLight) {
+        let targetInScene = false
+        let current = o.target
+        while (current) {
+          if (current === scene) {
+            targetInScene = true
+            break
+          }
+          current = current.parent
+        }
+        spots.push({
+          distance: o.distance,
+          decay: o.decay,
+          castShadow: o.castShadow,
+          targetInScene,
+          position: o.position.toArray().map((v) => +v.toFixed(2)),
+          target: o.target.position.toArray().map((v) => +v.toFixed(2)),
+        })
+      }
+      if (o.isPointLight) {
+        points.push({ distance: o.distance, decay: o.decay, intensity: +o.intensity.toFixed(2) })
+      }
+      const material = o.material
+      if (material?.emissiveIntensity > 0) emissive.push(+material.emissiveIntensity.toFixed(2))
+    })
+    return {
+      preset: store.getState().lighting.presetId,
+      bloom: store.getState().lighting.bloom,
+      spots,
+      points,
+      emissiveMax: Math.max(0, ...emissive),
+    }
+  })
+} catch (error) {
+  light = { error: String(error) }
 }
 
 const shot = `/tmp/probe-${Date.now()}.png`
@@ -1032,6 +1090,10 @@ const report = [
   '=== PICK ===',
   '```json',
   JSON.stringify(pick),
+  '```',
+  '=== LIGHT ===',
+  '```json',
+  JSON.stringify(light),
   '```',
   '=== PRESETS ===',
   '```json',

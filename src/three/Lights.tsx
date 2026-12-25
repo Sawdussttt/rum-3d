@@ -56,11 +56,20 @@ function FlickeringLight({
  */
 function FireplaceLight({ fireplace, intensity }: { fireplace: SceneObject; intensity: number }) {
   const ref = useRef<THREE.SpotLight>(null)
+  // Three.js only updates a SpotLight target's world matrix when that target
+  // is part of the scene graph. Keeping it as a primitive (rather than using
+  // `target-position` alone) makes the cone actually follow the fireplace.
+  const target = useMemo(() => new THREE.Object3D(), [])
   const radians = (fireplace.rotation * Math.PI) / 180
   const scale = fireplace.scale
   // local +Z is the firebox opening (hearth and flames face +Z)
   const sin = Math.sin(radians)
   const cos = Math.cos(radians)
+  const targetPosition: [number, number, number] = [
+    fireplace.x + sin * 2.6,
+    0.1,
+    fireplace.z + cos * 2.6,
+  ]
 
   useFrame((state) => {
     if (!ref.current) return
@@ -69,18 +78,21 @@ function FireplaceLight({ fireplace, intensity }: { fireplace: SceneObject; inte
   })
 
   return (
-    <spotLight
-      ref={ref}
-      position={[fireplace.x + sin * 0.42 * scale, 0.55 * scale, fireplace.z + cos * 0.42 * scale]}
-      target-position={[fireplace.x + sin * 2.6, 0.1, fireplace.z + cos * 2.6]}
-      color="#ff9548"
-      intensity={intensity}
-      distance={4.2}
-      angle={0.95}
-      penumbra={0.95}
-      decay={2}
-      castShadow={false}
-    />
+    <>
+      <primitive object={target} position={targetPosition} />
+      <spotLight
+        ref={ref}
+        target={target}
+        position={[fireplace.x + sin * 0.42 * scale, 0.55 * scale, fireplace.z + cos * 0.42 * scale]}
+        color="#ff9548"
+        intensity={intensity}
+        distance={4.2}
+        angle={0.95}
+        penumbra={0.95}
+        decay={2}
+        castShadow={false}
+      />
+    </>
   )
 }
 
