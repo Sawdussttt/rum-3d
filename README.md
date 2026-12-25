@@ -8,11 +8,18 @@
 npm ci
 npm run dev          # electron:dev — Vite + Electron
 npm run build        # TypeScript + production bundle в dist/
-npm run electron:build        # Windows
-npm run electron:build:mac    # macOS
-npm run electron:build:linux  # Linux
+npm run electron:build        # Windows: NSIS + portable
+npm run electron:build:linux  # Linux: AppImage + deb
 npm test
 ```
+
+**Поддерживаемые платформы:** **Windows 10/11 x64** и **Linux x64** (Ubuntu, Debian и другие дистрибутивы с поддержкой AppImage/.deb).
+
+### Установка и запуск на Linux
+
+- **`.deb`:** `sudo dpkg -i Homi-*.deb` или двойной клик по пакету в файловом менеджере.
+- **AppImage:** `chmod +x Homi-*.AppImage`, затем `./Homi-*.AppImage`.
+- Проверка загруженных файлов: `sha256sum -c SHA256SUMS.txt`.
 
 `npm run dev:ui` оставлен **только для отладки UI** в Vite. Это не продукт распространения: файловое хранилище комнат и нативные диалоги Electron в нём недоступны. `npm run preview` также предназначен для технической отладки сборки.
 
@@ -94,6 +101,6 @@ npm run build
 npm run electron:build
 ```
 
-Electron builder создаёт артефакты в `release/`. Для Windows это `Homi-1.3.0-win-x64-setup.exe` и `Homi-1.3.0-win-x64-portable.exe`; macOS и Linux пакеты собираются на соответствующих платформах.
+Electron builder создаёт артефакты в `release/`: для Windows — `Homi-1.3.0-win-x64-setup.exe` и `Homi-1.3.0-win-x64-portable.exe`, для Linux x64 — `Homi-1.3.0-x64.AppImage` и `Homi-1.3.0-x64.deb`. В GitHub Release также прикладывается `SHA256SUMS.txt`.
 
 Подробное описание релиза и инструкции по установке — в [`release/README_RELEASE.md`](release/README_RELEASE.md), история изменений — в [`CHANGELOG.md`](CHANGELOG.md).
