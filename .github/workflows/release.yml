@@ -29,7 +29,7 @@ jobs:
       - name: Build Electron application (NSIS + portable)
         run: |
           npm run build
-          npx electron-builder --win nsis portable --publish never
+          npx electron-builder --win nsis portable --publish never --x64
 
       - name: Stage Windows executables
         shell: pwsh
@@ -68,7 +68,7 @@ jobs:
       - name: Build Electron application (AppImage + deb)
         run: |
           npm run build
-          npx electron-builder --linux AppImage deb --publish never
+          npx electron-builder --linux AppImage deb --publish never --x64
 
       - name: Stage Linux packages
         shell: bash
@@ -126,6 +126,7 @@ jobs:
             release/*.deb
             release/SHA256SUMS.txt
           body_path: release/README_RELEASE.md
+          target_commitish: ${{ github.sha }}
           overwrite_files: true
           preserve_order: true
           fail_on_unmatched_files: true

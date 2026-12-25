@@ -13,8 +13,8 @@
     "preview": "vite preview --host 0.0.0.0",
     "test": "vitest run",
     "electron:dev": "node scripts/dev-electron.mjs",
-    "electron:build": "npm run build && electron-builder --win nsis portable --publish never",
-    "electron:build:linux": "npm run build && electron-builder --linux AppImage deb --publish never"
+    "electron:build": "npm run build && electron-builder --win nsis portable --publish never --x64",
+    "electron:build:linux": "npm run build && electron-builder --linux AppImage deb --publish never --x64"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
@@ -68,11 +68,11 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "artifactName": "Homi-1.3.0-win-${arch}-setup.${ext}",
+      "artifactName": "Homi-${version}-win-${arch}-setup.${ext}",
       "shortcutName": "Homi"
     },
     "portable": {
-      "artifactName": "Homi-1.3.0-win-${arch}-portable.${ext}"
+      "artifactName": "Homi-${version}-win-${arch}-portable.${ext}"
     },
     "linux": {
       "target": ["AppImage", "deb"],

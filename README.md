@@ -101,6 +101,6 @@ npm run build
 npm run electron:build
 ```
 
-Electron builder создаёт артефакты в `release/`: для Windows — `Homi-1.3.0-win-x64-setup.exe` и `Homi-1.3.0-win-x64-portable.exe`, для Linux x64 — `Homi-1.3.0-x64.AppImage` и `Homi-1.3.0-x64.deb`. В GitHub Release также прикладывается `SHA256SUMS.txt`.
+Electron builder создаёт артефакты в `release/`: для Windows — `Homi-1.3.0-win-x64-setup.exe` и `Homi-1.3.0-win-x64-portable.exe`, для Linux x64 — `Homi-1.3.0-amd64.deb` и `Homi-1.3.0-x86_64.AppImage`. В GitHub Release также прикладывается `SHA256SUMS.txt`.
 
 Подробное описание релиза и инструкции по установке — в [`release/README_RELEASE.md`](release/README_RELEASE.md), история изменений — в [`CHANGELOG.md`](CHANGELOG.md).
