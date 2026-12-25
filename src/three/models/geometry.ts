@@ -77,6 +77,72 @@ export function taperedTubeGeometry(
   return geometry
 }
 
+export interface GooseneckOptions {
+  /** Mounting point and spout tip in the X/Z plane. */
+  start: readonly [number, number]
+  end: readonly [number, number]
+  /** Supporting surface height. */
+  baseY: number
+  /** Straight riser height above the supporting surface. */
+  riserHeight: number
+  /** Height of the clean downward-facing cut at the tip. */
+  spoutBottomY: number
+  /** Vertical radius of the rounded arch. */
+  archHeight?: number
+  tubeRadius?: number
+}
+
+/**
+ * A reference-style mixer gooseneck: a straight riser, a smooth elliptical
+ * inverted-U arch and a short vertical downspout. The path is sampled before
+ * being passed to the tapered tube builder, so all three plumbing models can
+ * share exactly the same silhouette without a separate nozzle or washer.
+ */
+export function gooseneckGeometry({
+  start,
+  end,
+  baseY,
+  riserHeight,
+  spoutBottomY,
+  archHeight = 0.075,
+  tubeRadius = 0.014,
+}: GooseneckOptions): THREE.BufferGeometry {
+  const dx = end[0] - start[0]
+  const dz = end[1] - start[1]
+  const reach = Math.hypot(dx, dz)
+  if (reach < 0.001) throw new Error('Gooseneck start and end must be different')
+
+  const ux = dx / reach
+  const uz = dz / reach
+  const midX = (start[0] + end[0]) / 2
+  const midZ = (start[1] + end[1]) / 2
+  const horizontalRadius = reach / 2
+  const centerY = baseY + riserHeight
+  const points: THREE.Vector3[] = [
+    // Overlap the straight riser instead of leaving a visible seam.
+    new THREE.Vector3(start[0], centerY - 0.012, start[1]),
+  ]
+
+  // Upper half of an ellipse. At both ends its tangent is vertical, which
+  // gives the familiar tall, rounded faucet silhouette from the reference.
+  const segments = 24
+  for (let i = 0; i <= segments; i += 1) {
+    const theta = Math.PI - (i / segments) * Math.PI
+    points.push(
+      new THREE.Vector3(
+        midX + ux * horizontalRadius * Math.cos(theta),
+        centerY + archHeight * Math.sin(theta),
+        midZ + uz * horizontalRadius * Math.cos(theta),
+      ),
+    )
+  }
+
+  // The final two points share X/Z, making a clean vertical cut at the tip.
+  points.push(new THREE.Vector3(end[0], THREE.MathUtils.lerp(centerY, spoutBottomY, 0.55), end[1]))
+  points.push(new THREE.Vector3(end[0], spoutBottomY, end[1]))
+  return taperedTubeGeometry(points, tubeRadius, tubeRadius, 48, 12)
+}
+
 /** Points around a rounded rectangle in the X/Z plane, counter-clockwise. */
 export function roundedRectanglePoints(
   width: number,
