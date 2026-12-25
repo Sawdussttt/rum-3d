@@ -157,7 +157,14 @@ export function HomiIcon({ size = 64, className }: { size?: number; className?: 
   const shadowId = `homi-icon-shadow-${uid}`
   const maskId = `homi-icon-letters-${uid}`
 
-  const letters = { ...letterProps(40, 62), x: 50 }
+  // Keep the complete word inside the square at every icon size. The old
+  // 40 px text was wider than the 96 px viewBox and got clipped in Windows.
+  const letters = {
+    ...letterProps(26, 65),
+    x: 48,
+    textLength: 76,
+    lengthAdjust: 'spacingAndGlyphs' as const,
+  }
 
   return (
     <svg

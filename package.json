@@ -1,8 +1,8 @@
 {
   "name": "homi-3d-room-builder",
   "private": true,
-  "version": "1.2.4",
-  "description": "Homi 3D Room Builder — уютный 3D-конструктор комнаты (React + Three.js + Electron)",
+  "version": "1.2.5",
+  "description": "Homi — уютный 3D-конструктор комнаты (React + Three.js + Electron)",
   "author": "Sawdussttt",
   "type": "module",
   "main": "electron/main.js",
@@ -40,7 +40,7 @@
   },
   "build": {
     "appId": "com.sawdussttt.homi3d",
-    "productName": "Homi 3D Room Builder",
+    "productName": "Homi",
     "files": [
       "dist/**/*",
       "electron/**/*",
@@ -52,6 +52,7 @@
     },
     "publish": null,
     "win": {
+      "icon": "build/icon.ico",
       "target": [
         "nsis",
         "portable"
@@ -60,12 +61,13 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "artifactName": "Homi-3D-Room-Builder-${version}-win-${arch}-setup.${ext}"
+      "artifactName": "Homi-${version}-win-${arch}-setup.${ext}",
+      "shortcutName": "Homi"
     },
     "portable": {
-      "artifactName": "Homi-3D-Room-Builder-${version}-win-${arch}-portable.${ext}"
+      "artifactName": "Homi-${version}-win-${arch}-portable.${ext}"
     },
-    "artifactName": "Homi-3D-Room-Builder-${version}-win-${arch}.${ext}",
+    "artifactName": "Homi-${version}-win-${arch}.${ext}",
     "icon": "build/icon.png"
   }
 }

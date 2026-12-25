@@ -8,7 +8,7 @@ import { useSettingsStore } from '../store/useSettingsStore'
 const dict = {
   ru: {
     'app.name': 'Homi',
-    'app.fullName': 'Homi 3D Room Builder',
+    'app.fullName': 'Homi',
     'menu.moyHomi': 'Мой Homi',
     'menu.settings': 'Настройки',
     'menu.back': 'Вернуться в комнату',
@@ -68,7 +68,7 @@ const dict = {
   },
   en: {
     'app.name': 'Homi',
-    'app.fullName': 'Homi 3D Room Builder',
+    'app.fullName': 'Homi',
     'menu.moyHomi': 'My Homi',
     'menu.settings': 'Settings',
     'menu.back': 'Back to the room',

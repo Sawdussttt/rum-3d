@@ -34,7 +34,7 @@ export function MainMenu() {
         <BackdropGlow />
         <HomiWordmark size={300} className="h-auto w-[300px] max-w-[80vw] drop-shadow-[0_18px_40px_rgba(0,0,0,0.55)]" />
         <p className="mt-6 text-[10px] uppercase tracking-[0.28em] text-cream-100/70">
-          Homi 3D Room Builder
+          Homi
         </p>
       </div>
     )
