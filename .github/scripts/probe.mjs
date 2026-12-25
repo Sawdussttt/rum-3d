@@ -881,11 +881,12 @@ try {
   await page.waitForTimeout(900)
   const placed = await page.evaluate(() => {
     const s = window.__rum.store.getState()
+    const before = new Set(s.objects.map((o) => o.id))
     s.addObject('nightstand')
     s.addObject('cauldron')
     const st = window.__rum.store.getState()
-    const night = st.objects.find((o) => o.type === 'nightstand')
-    const caul = st.objects.find((o) => o.type === 'cauldron')
+    const night = st.objects.find((o) => o.type === 'nightstand' && !before.has(o.id))
+    const caul = st.objects.find((o) => o.type === 'cauldron' && !before.has(o.id))
     // shrink the cauldron and drop it right inside the nightstand
     st.setObjectScale(caul.id, 0.5)
     st.setObjectPosition(night.id, 0.6, 0, 0.6)

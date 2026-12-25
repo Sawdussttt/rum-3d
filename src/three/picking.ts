@@ -74,7 +74,9 @@ interface LastPick {
 let lastPick: LastPick | null = null
 
 const SAME_SPOT_PX = 10
-const SAME_SPOT_MS = 1200
+// Software-rendered Electron/CI frames can make three deliberate clicks take
+// several seconds. Keep the same-spot memory long enough for that workflow.
+const SAME_SPOT_MS = 10000
 
 /**
  * Chooses which candidate a click should select.
